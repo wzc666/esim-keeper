@@ -17,6 +17,8 @@ class SyncPrefs @Inject constructor(
         private const val SECRET_FILE = "sync_secret"
         /** 默认不内置任何服务地址：未填写时离线功能照常，不发任何网络请求 */
         const val DEFAULT_BASE_URL = ""
+        /** FCM token 未变化时的重报间隔 */
+        const val PUSH_TOKEN_REFRESH_MS = 24 * 3600_000L
     }
 
     private val prefs by lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
@@ -39,6 +41,8 @@ class SyncPrefs @Inject constructor(
     )
 
     fun save(baseUrl: String, token: String) {
+        // 换了服务端或 Token：旧的 FCM 上报记录作废，下次向新服务端重新注册
+        if (config() != SyncConfig(baseUrl.trim(), token.trim())) pushToken = ""
         secrets.edit().putString("token", token.trim()).apply()
         prefs.edit().putString("baseUrl", baseUrl.trim()).apply()
     }
@@ -66,8 +70,17 @@ class SyncPrefs @Inject constructor(
         get() = prefs.getBoolean("tombstoneBackfillDone", false)
         set(value) { prefs.edit().putBoolean("tombstoneBackfillDone", value).apply() }
 
-    /** 已上报的 FCM token（相同则不再重复上报） */
+    /** 已上报的 FCM token（相同且未过期则不再重复上报，见 [pushTokenAt]） */
     var pushToken: String
         get() = prefs.getString("pushToken", "") ?: ""
         set(value) { prefs.edit().putString("pushToken", value).apply() }
+
+    /** 上次成功上报 FCM token 的时间：服务端可能已清理该 token，需定期重报 */
+    var pushTokenAt: Long
+        get() = prefs.getLong("pushTokenAt", 0L)
+        set(value) { prefs.edit().putLong("pushTokenAt", value).apply() }
+
+    /** 该 token 是否需要（重新）上报；系统时间被回拨时也重报 */
+    fun pushTokenStale(token: String, now: Long): Boolean =
+        pushToken != token || now - pushTokenAt !in 0 until PUSH_TOKEN_REFRESH_MS
 }

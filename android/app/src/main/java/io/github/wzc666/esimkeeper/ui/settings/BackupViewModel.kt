@@ -22,9 +22,9 @@ class BackupViewModel @Inject constructor(
 
     fun isSyncConfigured(): Boolean = repo.isSyncConfigured()
 
-    /** 生成加密备份文本；口令要求 ≥6 位 */
+    /** 生成加密备份文本；口令要求 ≥[BackupCodec.MIN_PASSPHRASE_LENGTH] 位 */
     fun export(passphrase: String, onDone: (String?) -> Unit) {
-        if (passphrase.length < 6) {
+        if (passphrase.length < BackupCodec.MIN_PASSPHRASE_LENGTH) {
             onDone(null)
             return
         }

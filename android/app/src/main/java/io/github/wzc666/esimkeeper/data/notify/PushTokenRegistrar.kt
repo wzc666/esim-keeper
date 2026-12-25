@@ -17,9 +17,11 @@ class PushTokenRegistrar @Inject constructor(
 ) {
     suspend fun register(token: String): Boolean = withContext(Dispatchers.IO) {
         if (token.isBlank() || !prefs.config().ready) return@withContext false
-        if (prefs.pushToken == token) return@withContext true
+        val now = System.currentTimeMillis()
+        if (!prefs.pushTokenStale(token, now)) return@withContext true
         client.registerFcmToken(deviceIds.id, token)
         prefs.pushToken = token
+        prefs.pushTokenAt = now
         true
     }
 }

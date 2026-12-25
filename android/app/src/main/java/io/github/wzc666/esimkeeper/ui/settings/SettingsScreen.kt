@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import io.github.wzc666.esimkeeper.data.backup.BackupCodec
 import io.github.wzc666.esimkeeper.data.backup.BackupImportMode
 import io.github.wzc666.esimkeeper.data.backup.BackupImportPreview
 import io.github.wzc666.esimkeeper.data.notify.AppNotifier
@@ -308,21 +309,40 @@ fun SettingsScreen(
     // ---- 导出口令对话框 ----
     if (exportDialog) {
         var pass by remember { mutableStateOf("") }
+        var passAgain by remember { mutableStateOf("") }
+        var exporting by remember { mutableStateOf(false) }
+        val mismatch = passAgain.isNotEmpty() && passAgain != pass
         AlertDialog(
-            onDismissRequest = { exportDialog = false },
+            onDismissRequest = { if (!exporting) exportDialog = false },
             title = { Text("设置备份口令") },
             text = {
-                OutlinedTextField(
-                    pass, { pass = it },
-                    label = { Text("口令（至少 6 位）") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        pass, { pass = it },
+                        label = { Text("口令（至少 ${BackupCodec.MIN_PASSPHRASE_LENGTH} 位）") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        passAgain, { passAgain = it },
+                        label = { Text("再次输入口令") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        isError = mismatch,
+                    )
+                    Text(
+                        if (mismatch) "两次输入的口令不一致" else "口令不会保存，忘记后备份无法恢复。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (mismatch) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             },
             confirmButton = {
                 TextButton(
-                    enabled = pass.length >= 6,
+                    enabled = !exporting && pass.length >= BackupCodec.MIN_PASSPHRASE_LENGTH && pass == passAgain,
                     onClick = {
+                        exporting = true
                         backupVm.export(pass) { blob ->
                             if (blob != null) {
                                 passOut = blob
@@ -333,9 +353,11 @@ fun SettingsScreen(
                             exportDialog = false
                         }
                     },
-                ) { Text("导出") }
+                ) { Text(if (exporting) "加密中…" else "导出") }
             },
-            dismissButton = { TextButton(onClick = { exportDialog = false }) { Text("取消") } },
+            dismissButton = {
+                TextButton(enabled = !exporting, onClick = { exportDialog = false }) { Text("取消") }
+            },
         )
     }
 

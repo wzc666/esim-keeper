@@ -12,8 +12,26 @@ class BackupCodecTest {
     fun `加密解密往返一致`() {
         val plain = """{"v":1,"records":[{"table":"cards","row":{"id":"c1","name":"测试卡"}}]}"""
         val blob = BackupCodec.encrypt(plain, "口令123456".toCharArray())
-        assertTrue(blob.startsWith("EK1|"))
+        assertTrue(blob.startsWith("EK2|"))
         assertEquals(plain, BackupCodec.decrypt(blob, "口令123456".toCharArray()))
+    }
+
+    /** 旧版 App 导出的 EK1（12 万次迭代、6 位口令）必须仍可导入；密文由 Node crypto 独立生成 */
+    @Test
+    fun `旧版 EK1 备份仍可解密`() {
+        val blob = "EK1|AQEBAQEBAQEBAQEBAQEBAQ==|AgICAgICAgICAgIC|QkCDesAVuPT3PBTM86PMf/WNET9Iyr7pJWCnb+z15+ZGtYKm"
+        assertEquals("""{"v":2,"records":[]}""", BackupCodec.decrypt(blob, "old123".toCharArray()))
+    }
+
+    @Test
+    fun `篡改版本号不能解密`() {
+        val blob = BackupCodec.encrypt("secret", "correct-horse".toCharArray())
+        assertThrows(BackupCodec.BackupException::class.java) {
+            BackupCodec.decrypt(blob.replaceFirst("EK2", "EK1"), "correct-horse".toCharArray())
+        }
+        assertThrows(BackupCodec.BackupException::class.java) {
+            BackupCodec.decrypt(blob.replaceFirst("EK2", "EK9"), "correct-horse".toCharArray())
+        }
     }
 
     @Test

@@ -87,6 +87,32 @@ class SyncPrefsTest {
     }
 
     @Test
+    fun pushToken_isReportedAgainAfterServerOrTokenChange() {
+        val prefs = SyncPrefs(ctx)
+        prefs.save("https://a.example.test", "valid-token")
+        prefs.pushToken = "fcm"
+        prefs.save(" https://a.example.test ", "valid-token")
+        assertEquals("fcm", prefs.pushToken)
+        prefs.save("https://b.example.test", "valid-token")
+        assertEquals("", prefs.pushToken)
+        prefs.pushToken = "fcm"
+        prefs.save("https://b.example.test", "other-token")
+        assertEquals("", prefs.pushToken)
+    }
+
+    @Test
+    fun pushToken_goesStaleAfterRefreshInterval() {
+        val prefs = SyncPrefs(ctx)
+        val at = 1_000_000L
+        prefs.pushToken = "fcm"
+        prefs.pushTokenAt = at
+        assertFalse(prefs.pushTokenStale("fcm", at + 1))
+        assertTrue(prefs.pushTokenStale("other", at + 1))
+        assertTrue(prefs.pushTokenStale("fcm", at + SyncPrefs.PUSH_TOKEN_REFRESH_MS))
+        assertTrue(prefs.pushTokenStale("fcm", at - 1))
+    }
+
+    @Test
     fun missingBaseUrlWithValidToken_reportsExplicitMessage() {
         val cfg = SyncConfig("", "valid-token")
         assertFalse(cfg.ready)

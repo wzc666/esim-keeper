@@ -37,7 +37,7 @@ class NotificationChecker @Inject constructor(
             runCatching {
                 FirebaseMessaging.getInstance().token
                     .addOnSuccessListener { token ->
-                        if (token != prefs.pushToken) PushTokenWorker.enqueue(ctx, token)
+                        if (prefs.pushTokenStale(token, System.currentTimeMillis())) PushTokenWorker.enqueue(ctx, token)
                     }
             }
         }
