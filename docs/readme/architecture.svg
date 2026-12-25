@@ -17,7 +17,7 @@
 <text x="201.0" y="473.0" text-anchor="middle" font-size="15" fill="#9B9EA4">自动同步与重试</text>
 <rect x="526" y="128" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#7A6038"/>
 <text x="661.0" y="159.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">邮件录入</text>
-<text x="661.0" y="183.0" text-anchor="middle" font-size="15" fill="#9B9EA4">转发订单，生成草稿</text>
+<text x="661.0" y="183.0" text-anchor="middle" font-size="15" fill="#9B9EA4">暂时停用</text>
 <rect x="526" y="226" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
 <text x="661.0" y="267.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">D1 数据库</text>
 <rect x="526" y="324" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#7A6038"/>

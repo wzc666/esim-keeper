@@ -62,8 +62,8 @@ eSIM 管家记住每张卡的保号规则，算好日子，在它失效前提醒
 </td>
 <td valign="top">
 
-### ✉️ 转发邮件建卡
-把订单邮件转发到专属地址，自动识别 ICCID、日期和金额，生成一张待补全的草稿卡。
+### ✉️ 转发邮件建卡（暂时停用）
+把订单邮件转发到专属地址，自动生成一张待补全的草稿卡。该功能正在加固，目前 Worker 会直接退回收到的邮件；邮件提醒不受影响。
 
 </td>
 </tr>
@@ -120,7 +120,7 @@ eSIM 管家记住每张卡的保号规则，算好日子，在它失效前提醒
 
 **关于自定义域名（未在真实账号实测）：** 在 Worker → 设置 → 域和路由 绑定自定义域名。Cloudflare [配置文档](https://developers.cloudflare.com/workers/wrangler/configuration/#source-of-truth) 说明：如果 Wrangler 配置里没有 `route`/`routes` 字段，就可以只在控制台管理路由（文档建议同时设置 `workers_dev = false`）。本仓库保留 `workers_dev = true` 以提供默认的 `*.workers.dev` 地址，因此再次部署是否保留控制台绑定的自定义域名尚未实测；升级后请到控制台确认域名仍在。若只需要自定义域名，可把 `workers_dev` 改为 `false`，或使用 `wrangler.production.toml` 自行声明 routes。
 
-**从旧版升级必须补 `SENDER_EMAIL`，否则邮件提醒停止**：旧版把发件人写死在代码里；新版读取 `SENDER_EMAIL`，未配置时会静默跳过邮件。升级后在 Cloudflare 控制台 → Worker → 设置 → 变量和机密 添加 `SENDER_EMAIL`（以及 `RECIPIENT_EMAIL`、可选 `EMAIL_ALLOWED_SENDERS`）。
+**从旧版升级必须补 `SENDER_EMAIL`，否则邮件提醒停止**：旧版把发件人写死在代码里；新版读取 `SENDER_EMAIL`，未配置时会静默跳过邮件。升级后在 Cloudflare 控制台 → Worker → 设置 → 变量和机密 添加 `SENDER_EMAIL`（以及 `RECIPIENT_EMAIL`）。
 
 ### 快速试用：Deploy to Cloudflare 按钮
 
@@ -133,7 +133,7 @@ eSIM 管家记住每张卡的保号规则，算好日子，在它失效前提醒
 
 ### 命令行部署
 
-需要 [Bun](https://bun.sh) 和 Cloudflare 账号：
+需要 [Bun](https://bun.sh)、Node.js 22.12 或更高版本，以及 Cloudflare 账号：
 
 ```bash
 cd worker
@@ -156,11 +156,11 @@ bunx wrangler secret put API_TOKEN
 | `FCM_SERVICE_ACCOUNT` | Secret，可选 | Firebase 服务账号 JSON，用于手机推送 |
 | `RECIPIENT_EMAIL` | 变量，可选 | 接收提醒的邮箱，须为已验证目标地址 |
 | `SENDER_EMAIL` | 变量，可选 | 发件地址，须属于已启用 Email Routing 或已 onboard Email Sending 的自有域名；**旧版升级后必须设置** |
-| `EMAIL_ALLOWED_SENDERS` | 变量，可选 | 允许转发建卡的发件人，逗号分隔；缺省回退 `RECIPIENT_EMAIL` |
+| `EMAIL_ALLOWED_SENDERS` | 变量，可选 | 转发建卡暂时停用，目前不生效 |
 
 **可选配置：**
 
-- **邮件提醒 / 转发建卡**：配置 `SENDER_EMAIL`、`RECIPIENT_EMAIL`（可选 `EMAIL_ALLOWED_SENDERS`），并添加 Email Routing 规则转发到 Worker。仅启用 Email Routing 的域名也可以发往已验证目标地址（亦支持 onboard Email Sending）；配置不完整时 Worker 会静默跳过邮件。`[[send_email]]` binding 默认保留，不影响未接入邮件域名的账号部署。
+- **邮件提醒**：配置 `SENDER_EMAIL`、`RECIPIENT_EMAIL`。转发建卡暂时停用，已添加的 Email Routing → Worker 规则可以先删除。仅启用 Email Routing 的域名也可以发往已验证目标地址（亦支持 onboard Email Sending）；配置不完整时 Worker 会静默跳过邮件。`[[send_email]]` binding 默认保留，不影响未接入邮件域名的账号部署。
 - **自定义域名**：在 Cloudflare Dashboard 给 Worker 绑定自定义域名，或把 `routes` 写进不提交的 `worker/wrangler.production.toml`。
 - **Production 配置**：复制 `worker/wrangler.production.toml.example` 为 `worker/wrangler.production.toml`（已被 `.gitignore` 忽略），填入自己的域名与 D1 信息，在 `worker/` 下用 `bun run deploy:production` 部署（文件缺失会直接失败，不会回退到通用配置）。example 默认 `workers_dev = false`，并带有邮件变量占位值。
 - **FCM 推送**：在 Firebase 创建 Android 应用，把 `google-services.json` 放到 `android/app/google-services.json`（不提交），把服务账号 JSON 写入 `FCM_SERVICE_ACCOUNT` Secret，然后重新编译 APK。
@@ -197,10 +197,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 安全设计
 
-- **备份加密**：AES-256-GCM，密钥由口令经 PBKDF2-HMAC-SHA256 迭代 120,000 次得出。口令不会保存，忘记后无法恢复。
+- **备份加密**：AES-256-GCM，密钥由口令（至少 10 位）经 PBKDF2-HMAC-SHA256 迭代 600,000 次得出。口令不会保存，忘记后无法恢复。旧版备份仍可导入；新备份不能用旧版 App 导入。
 - **接口保护**：除状态页与健康检查外，所有接口都要验证 Token，并按 IP 限流；状态页与健康检查也受限流保护。
 - **状态页**：`GET /` 只显示各项是否配置（数据库表、API_TOKEN、Telegram、FCM、邮件），不输出任何值、长度、邮箱、卡片数据或错误原文。
-- **邮件录入**：只接受白名单发件人，并检查 DMARC 结果。
+- **邮件录入**：暂时停用，Worker 不读取内容并直接退信。
 - **提醒内容**：只包含卡名和到期状态，不含手机号与 ICCID。
 - **系统备份**：`API_TOKEN` 不进入 Android 系统备份和换机迁移，换机后需重新填写；卡片等本地数据仍会随系统备份。
 - **密钥管理**：服务端密钥存放在 Cloudflare Secrets，不进入代码仓库；`google-services.json`、`.dev.vars`、`worker/wrangler.production.toml` 均已忽略。
@@ -214,7 +214,7 @@ esim-keeper
 │       ├── domain/   规则引擎、充值计算、同步对账
 │       ├── data/     本地库、云同步、备份、通知
 │       └── ui/       看板、详情、录入、费用、设置
-├── worker/      Cloudflare Worker：接口、状态页、定时提醒、邮件录入
+├── worker/      Cloudflare Worker：接口、状态页、定时提醒
 │   └── src/migrations.ts  D1 迁移（唯一 schema 来源，运行时自动执行）
 ├── docs/        图标规范与 README 图片
 └── .github/     CI：Worker 测试/类型检查/dry-run，Android 单测与构建；tag 触发的签名 APK 草稿 Release

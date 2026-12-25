@@ -1,6 +1,6 @@
 /**
  * eSIM 管家 — Cloudflare Worker
- * 单用户预共享 Token 认证；fetch(API + 状态页) + scheduled(cron) + email(转发录入) 三 handler。
+ * 单用户预共享 Token 认证；fetch(API + 状态页) + scheduled(cron) + email(转发录入，暂时停用) 三 handler。
  *
  * 同步语义：
  * - /push {records:[{table, row}]}：逐条 INSERT ... ON CONFLICT(id) DO UPDATE ... WHERE excluded.updatedAt > 表.updatedAt
@@ -16,7 +16,7 @@ export interface Env {
   RECIPIENT_EMAIL?: string
   /** 发件地址（属于已启用 Email Routing 或已 onboard Email Sending 的域名）；缺省则跳过邮件 */
   SENDER_EMAIL?: string
-  /** 邮件录入允许的发件人（逗号分隔；精确地址或 @domain）；缺省回退 RECIPIENT_EMAIL */
+  /** 邮件录入（暂时停用）允许的发件人（逗号分隔；精确地址或 @domain）；缺省回退 RECIPIENT_EMAIL */
   EMAIL_ALLOWED_SENDERS?: string
   /** 设为 "0" 可关闭 Cloudflare DMARC 校验（仅调试/邮件头缺失时使用） */
   EMAIL_REQUIRE_DMARC?: string
@@ -623,10 +623,132 @@ export async function sendEmailMessage(env: Env, text: string): Promise<string |
   }
 }
 
+/** 邮件录入停用期间的退信文案：让发件人知道没有被处理，而不是静默丢信 */
+export const EMAIL_INGEST_DISABLED_REASON = "Email ingestion is temporarily disabled"
+
 /** RECIPIENT_EMAIL 缺失时静默跳过转发（不写死兜底地址）。 */
 async function forwardToRecipient(message: ForwardableEmailMessage, env: Env): Promise<void> {
   if (!env.RECIPIENT_EMAIL) return
   await message.forward(env.RECIPIENT_EMAIL)
+}
+
+/**
+ * 邮件转发录入（暂时停用，未接入任何 handler；仅保留实现与测试，见下方 email()）。
+ * Email Routing → 本 handler：读正文 → parseOrder → DRAFT 写入 cards，
+ * ICCID 存 note 备人工确认，不自动建规则（日期/金额提示人工补录）。
+ * 隐私边界：全文只取解析字段，不保存原文。
+ */
+export async function ingestEmail(message: ForwardableEmailMessage, env: Env): Promise<void> {
+  if (message.rawSize > MAX_EMAIL_BYTES) {
+    console.log("email dropped: too large")
+    return
+  }
+
+  // 原始报文只读一次：既用于头部校验，也交给 MIME 解析
+  const raw = await new Response(message.raw).arrayBuffer()
+  const rawText = new TextDecoder().decode(raw)
+
+  // 入口认证 1：发件人取 From 头（不是可伪造的 envelope MAIL FROM）
+  const allowed = env.EMAIL_ALLOWED_SENDERS ?? env.RECIPIENT_EMAIL
+  const fromHeader = firstHeader(rawText, "from")
+  if (!emailSenderAllowed(fromHeader ?? "", allowed)) {
+    console.log("email dropped: sender not allowed")
+    return
+  }
+
+  // 入口认证 2：Cloudflare 已做的 DMARC 校验必须通过（From 域对齐）
+  if (env.EMAIL_REQUIRE_DMARC !== "0" && !cloudflareDmarcPass(rawText)) {
+    console.log("email dropped: dmarc not passed")
+    return
+  }
+
+  let email: Email
+  try {
+    email = await PostalMime.parse(raw)
+  } catch {
+    console.log("email dropped: parse failed")
+    return
+  }
+  // 已通过发件人/DMARC 校验的邮件才触发迁移；迁移失败直接抛出（Cloudflare 按失败处理，不静默丢信）
+  try {
+    await ensureMigrations(env)
+  } catch (e) {
+    console.log("migration failed:", e instanceof Error ? e.message : String(e))
+    throw e
+  }
+  const body = email.text?.trim()
+    ? email.text
+    : (email.html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")
+  const parsed = parseOrder(body)
+  const now = Date.now()
+  const subject = email.subject?.trim() || "转发订单"
+
+  // 同 ICCID 草稿去重：重复转发只刷新时间戳，不再堆积新草稿
+  if (parsed.iccid) {
+    const dup = await env.DB.prepare(
+      `SELECT id FROM cards WHERE status = 'DRAFT' AND note LIKE ?`,
+    ).bind(`ICCID ${parsed.iccid}%`).first<{ id: string }>()
+    if (dup) {
+      await env.DB.prepare(`UPDATE cards SET updatedAt = ? WHERE id = ?`).bind(now, dup.id).run()
+      await forwardToRecipient(message, env)
+      return
+    }
+  }
+
+  // 每小时草稿上限：即使发件人可信，也防误转发/循环邮件刷爆数据与通知
+  const recent = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM cards WHERE deviceId = 'email-ingest' AND updatedAt > ?`,
+  ).bind(now - 3600_000).first<{ n: number }>()
+  if ((recent?.n ?? 0) >= MAX_EMAIL_DRAFTS_PER_HOUR) {
+    console.log("email dropped: hourly draft limit")
+    return
+  }
+
+  const id = crypto.randomUUID()
+  const hint = [
+    parsed.iccid ? `ICCID ${parsed.iccid}` : "未识别 ICCID",
+    parsed.dates.length > 0 ? `日期 ${parsed.dates.join(",")}` : "",
+    parsed.amounts.length > 0 ? `金额 ${parsed.amounts.join(",")}` : "",
+    `来自邮件「${subject.slice(0, 60)}」`,
+  ].filter(Boolean).join(" · ")
+
+  await env.DB.prepare(
+    `INSERT INTO cards (id, name, regionIso, tolerance, note, status, updatedAt, deviceId)
+     VALUES (?, ?, ?, 'MID', ?, 'DRAFT', ?, 'email-ingest')`,
+  ).bind(
+    id,
+    subject.slice(0, 30) || "邮件草稿",
+    parsed.regionIso,
+    hint,
+    now,
+  ).run()
+
+  // App 通知栏：与下方 TG 即时通知同内容；点击直达草稿卡
+  const note = emailDraftNotification(id, parsed.amounts, parsed.dates, new Date(now))
+  try {
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO app_notifications (id, cardId, kind, title, body, daysLeft, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(note.id, note.cardId, note.kind, note.title, note.body, note.daysLeft, note.createdAt).run()
+  } catch (e) {
+    console.log("app notify error:", (e as Error).message)
+  }
+  try {
+    const fcmErrors = await sendFcm(env, [note])
+    if (fcmErrors.length > 0) console.log("fcm errors:", fcmErrors.join("; "))
+  } catch (e) {
+    console.log("fcm error:", (e as Error).message)
+  }
+
+  // TG 即时通知：金额/日期已提取，App 内一键转打卡（未配置时静默跳过）
+  const tgText =
+    `【eSIM 管家】收到续费邮件\n` +
+    `金额 ${parsed.amounts.join("、") || "未识别"} · 到期 ${parsed.dates.join("、") || "未识别"}\n` +
+    `已存为草稿，打开 App 转为充值打卡`
+  const ingestTgError = await sendTelegramMessage(env, tgText)
+  if (ingestTgError) console.log("ingest tg error:", ingestTgError)
+
+  await forwardToRecipient(message, env)
 }
 
 export default {
@@ -728,13 +850,6 @@ export default {
 
     if (!text) return
 
-    // 对账流水（同卡同阈值当日一条，仅记录不抑制）
-    for (const r of reminders) {
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO notify_log (cardId, threshold, day, notifiedAt) VALUES (?, ?, ?, ?)`,
-      ).bind(r.cardId, r.daysLeft, today, now.getTime()).run()
-    }
-
     // 可选通道：未配置时静默跳过，不把“未配置”当错误刷日志
     const errors: string[] = []
     const tgError = await sendTelegramMessage(env, text)
@@ -743,124 +858,25 @@ export default {
     if (emailError) errors.push(emailError)
 
     if (errors.length > 0) console.log("notify errors:", errors.join("; "))
+
+    // 对账流水（同卡同阈值当日一条，仅记录不抑制）：放在发送之后，写失败不影响提醒
+    try {
+      for (const r of reminders) {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO notify_log (cardId, threshold, day, notifiedAt) VALUES (?, ?, ?, ?)`,
+        ).bind(r.cardId, r.daysLeft, today, now.getTime()).run()
+      }
+    } catch (e) {
+      console.log("notify log error:", (e as Error).message)
+    }
   },
 
   /**
-   * 邮件转发录入。
-   * Email Routing → 本 handler：读正文 → parseOrder → DRAFT 写入 cards，
-   * ICCID 存 note 备人工确认，不自动建规则（日期/金额提示人工补录）。
-   * 隐私边界：全文只取解析字段，不保存原文。
+   * 邮件转发录入暂时停用：不读取正文、不写 D1、不发通知、不转发，直接退信。
+   * 恢复前必须先加固 ingestEmail 的发件人与 DMARC 校验。
    */
-  async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
-    if (message.rawSize > MAX_EMAIL_BYTES) {
-      console.log("email dropped: too large")
-      return
-    }
-
-    // 原始报文只读一次：既用于头部校验，也交给 MIME 解析
-    const raw = await new Response(message.raw).arrayBuffer()
-    const rawText = new TextDecoder().decode(raw)
-
-    // 入口认证 1：发件人取 From 头（不是可伪造的 envelope MAIL FROM）
-    const allowed = env.EMAIL_ALLOWED_SENDERS ?? env.RECIPIENT_EMAIL
-    const fromHeader = firstHeader(rawText, "from")
-    if (!emailSenderAllowed(fromHeader ?? "", allowed)) {
-      console.log("email dropped: sender not allowed")
-      return
-    }
-
-    // 入口认证 2：Cloudflare 已做的 DMARC 校验必须通过（From 域对齐）
-    if (env.EMAIL_REQUIRE_DMARC !== "0" && !cloudflareDmarcPass(rawText)) {
-      console.log("email dropped: dmarc not passed")
-      return
-    }
-
-    let email: Email
-    try {
-      email = await PostalMime.parse(raw)
-    } catch {
-      console.log("email dropped: parse failed")
-      return
-    }
-    // 已通过发件人/DMARC 校验的邮件才触发迁移；迁移失败直接抛出（Cloudflare 按失败处理，不静默丢信）
-    try {
-      await ensureMigrations(env)
-    } catch (e) {
-      console.log("migration failed:", e instanceof Error ? e.message : String(e))
-      throw e
-    }
-    const body = email.text?.trim()
-      ? email.text
-      : (email.html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")
-    const parsed = parseOrder(body)
-    const now = Date.now()
-    const subject = email.subject?.trim() || "转发订单"
-
-    // 同 ICCID 草稿去重：重复转发只刷新时间戳，不再堆积新草稿
-    if (parsed.iccid) {
-      const dup = await env.DB.prepare(
-        `SELECT id FROM cards WHERE status = 'DRAFT' AND note LIKE ?`,
-      ).bind(`ICCID ${parsed.iccid}%`).first<{ id: string }>()
-      if (dup) {
-        await env.DB.prepare(`UPDATE cards SET updatedAt = ? WHERE id = ?`).bind(now, dup.id).run()
-        await forwardToRecipient(message, env)
-        return
-      }
-    }
-
-    // 每小时草稿上限：即使发件人可信，也防误转发/循环邮件刷爆数据与通知
-    const recent = await env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM cards WHERE deviceId = 'email-ingest' AND updatedAt > ?`,
-    ).bind(now - 3600_000).first<{ n: number }>()
-    if ((recent?.n ?? 0) >= MAX_EMAIL_DRAFTS_PER_HOUR) {
-      console.log("email dropped: hourly draft limit")
-      return
-    }
-
-    const id = crypto.randomUUID()
-    const hint = [
-      parsed.iccid ? `ICCID ${parsed.iccid}` : "未识别 ICCID",
-      parsed.dates.length > 0 ? `日期 ${parsed.dates.join(",")}` : "",
-      parsed.amounts.length > 0 ? `金额 ${parsed.amounts.join(",")}` : "",
-      `来自邮件「${subject.slice(0, 60)}」`,
-    ].filter(Boolean).join(" · ")
-
-    await env.DB.prepare(
-      `INSERT INTO cards (id, name, regionIso, tolerance, note, status, updatedAt, deviceId)
-       VALUES (?, ?, ?, 'MID', ?, 'DRAFT', ?, 'email-ingest')`,
-    ).bind(
-      id,
-      subject.slice(0, 30) || "邮件草稿",
-      parsed.regionIso,
-      hint,
-      now,
-    ).run()
-
-    // App 通知栏：与下方 TG 即时通知同内容；点击直达草稿卡
-    const note = emailDraftNotification(id, parsed.amounts, parsed.dates, new Date(now))
-    try {
-      await env.DB.prepare(
-        `INSERT OR REPLACE INTO app_notifications (id, cardId, kind, title, body, daysLeft, createdAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(note.id, note.cardId, note.kind, note.title, note.body, note.daysLeft, note.createdAt).run()
-    } catch (e) {
-      console.log("app notify error:", (e as Error).message)
-    }
-    try {
-      const fcmErrors = await sendFcm(env, [note])
-      if (fcmErrors.length > 0) console.log("fcm errors:", fcmErrors.join("; "))
-    } catch (e) {
-      console.log("fcm error:", (e as Error).message)
-    }
-
-    // TG 即时通知：金额/日期已提取，App 内一键转打卡（未配置时静默跳过）
-    const tgText =
-      `【eSIM 管家】收到续费邮件\n` +
-      `金额 ${parsed.amounts.join("、") || "未识别"} · 到期 ${parsed.dates.join("、") || "未识别"}\n` +
-      `已存为草稿，打开 App 转为充值打卡`
-    const ingestTgError = await sendTelegramMessage(env, tgText)
-    if (ingestTgError) console.log("ingest tg error:", ingestTgError)
-
-    await forwardToRecipient(message, env)
+  async email(message: ForwardableEmailMessage): Promise<void> {
+    console.log("email rejected: ingestion disabled")
+    message.setReject(EMAIL_INGEST_DISABLED_REASON)
   },
 }

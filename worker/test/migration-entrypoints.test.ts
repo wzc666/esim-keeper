@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { Database } from "bun:sqlite"
-import worker, { type Env } from "../src/index"
+import worker, { ingestEmail, type Env } from "../src/index"
 import { MIGRATIONS } from "../src/migrations"
 import { FakeD1 } from "./fake-d1"
 
@@ -203,7 +203,7 @@ describe("入口迁移顺序与失败行为", () => {
 
     const { logs, result } = await captureLogs(async () => {
       try {
-        await worker.email(message, env)
+        await ingestEmail(message, env)
         return "resolved"
       } catch (e) {
         return `rejected:${(e as Error).message}`

@@ -3,7 +3,9 @@ import worker, {
   authorized,
   cloudflareDmarcPass,
   emailSenderAllowed,
+  EMAIL_INGEST_DISABLED_REASON,
   firstHeader,
+  ingestEmail,
   senderAddress,
   type Env,
 } from "../src/index"
@@ -124,7 +126,27 @@ describe("cloudflareDmarcPass", () => {
   })
 })
 
-describe("email handler 守卫顺序", () => {
+describe("email handler 已停用", () => {
+  it("即使发件人与 DMARC 都合法也直接退信：不读正文、不碰 D1、不转发", async () => {
+    const reasons: string[] = []
+    const trap = () => {
+      throw new Error("must not be touched")
+    }
+    const message = {
+      from: "me@gmail.com",
+      rawSize: 10,
+      get raw() {
+        return trap()
+      },
+      forward: trap,
+      setReject: (reason: string) => reasons.push(reason),
+    } as unknown as ForwardableEmailMessage
+    await worker.email(message)
+    expect(reasons).toEqual([EMAIL_INGEST_DISABLED_REASON])
+  })
+})
+
+describe("ingestEmail 守卫顺序（停用期间保留）", () => {
   const envWithDbTrap = (): { env: Env; touched: () => boolean } => {
     let touched = false
     const env = {
@@ -144,13 +166,13 @@ describe("email handler 守卫顺序", () => {
 
   it("列表外 From 头在触碰 D1 前被丢弃（envelope from 不参与判定）", async () => {
     const s = envWithDbTrap()
-    await worker.email(message("From: attacker@evil.test\r\n\r\nbody"), s.env)
+    await ingestEmail(message("From: attacker@evil.test\r\n\r\nbody"), s.env)
     expect(s.touched()).toBe(false)
   })
 
   it("DMARC 未通过时在触碰 D1 前被丢弃", async () => {
     const s = envWithDbTrap()
-    await worker.email(message("From: me@gmail.com\r\nSubject: order\r\n\r\nbody"), s.env)
+    await ingestEmail(message("From: me@gmail.com\r\nSubject: order\r\n\r\nbody"), s.env)
     expect(s.touched()).toBe(false)
   })
 
@@ -183,13 +205,13 @@ describe("email handler 守卫顺序", () => {
     const raw =
       "Authentication-Results: mx.cloudflare.net; spf=pass; dkim=pass; dmarc=pass\r\n" +
       "From: me@gmail.com\r\nSubject: order\r\n\r\nICCID 89852012345678901234"
-    await worker.email(message(raw), env)
+    await ingestEmail(message(raw), env)
     expect(queried).toBeGreaterThan(0)
   })
 
   it("超大邮件在触碰 D1 前被丢弃", async () => {
     const s = envWithDbTrap()
-    await worker.email(message("From: me@gmail.com\r\n\r\n", 600_000), s.env)
+    await ingestEmail(message("From: me@gmail.com\r\n\r\n", 600_000), s.env)
     expect(s.touched()).toBe(false)
   })
 })

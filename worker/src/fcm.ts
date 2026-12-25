@@ -97,6 +97,22 @@ export function fcmMessage(token: string, n: AppNotification): Record<string, un
 }
 
 /**
+ * 只有 FCM 明确返回 errorCode=UNREGISTERED 才说明 token 已失效。
+ * NOT_FOUND / INVALID_ARGUMENT 也可能是项目配置或消息体问题，据此删除会误清全部设备。
+ */
+export function isUnregisteredToken(body: string): boolean {
+  try {
+    const details = (JSON.parse(body) as { error?: { details?: unknown } }).error?.details
+    return (
+      Array.isArray(details) &&
+      details.some((d) => (d as { errorCode?: unknown } | null)?.errorCode === "UNREGISTERED")
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
  * 向所有已注册设备发送。返回错误串（空 = 全成功）；
  * 未配置/无 token 时静默跳过（机器上尚未建表也不会拖垮 cron）。
  */
@@ -135,8 +151,8 @@ export async function sendFcm(env: FcmEnv, notifications: AppNotification[]): Pr
         }
         if (!resp.ok) {
           const text = await resp.text()
-          // UNREGISTERED / 无效 token：删掉，避免每轮重试
-          if (/UNREGISTERED|NOT_FOUND|INVALID_ARGUMENT/.test(text)) {
+          // token 已失效：删掉，避免每轮重试
+          if (isUnregisteredToken(text)) {
             await env.DB.prepare(`DELETE FROM fcm_tokens WHERE token = ?`).bind(token).run()
           }
           errors.push(`fcm ${resp.status} ${text.slice(0, 140)}`)

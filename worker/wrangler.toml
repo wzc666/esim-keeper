@@ -35,8 +35,7 @@ namespace_id = "1001"
 # 可选变量（在 Cloudflare Dashboard 配置即可，keep_vars 会保留；勿在此提交真实邮箱）：
 #   RECIPIENT_EMAIL        收件邮箱（须为已验证目标地址）
 #   SENDER_EMAIL           发件地址（须属于已启用 Email Routing 或已 onboard Email Sending 的域名）
-#   EMAIL_ALLOWED_SENDERS  允许转发建卡的发件人（逗号分隔；缺省回退 RECIPIENT_EMAIL）
-#   EMAIL_REQUIRE_DMARC    设为 "0" 可关闭 DMARC 校验（仅调试）
+# 转发建卡暂时停用，EMAIL_ALLOWED_SENDERS / EMAIL_REQUIRE_DMARC 目前不生效。
 # 从旧版升级必须设置 SENDER_EMAIL，否则邮件提醒会被静默跳过。
 # Secrets（wrangler secret put）: API_TOKEN, TG_BOT_TOKEN, TG_CHAT_ID, FCM_SERVICE_ACCOUNT
 

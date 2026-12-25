@@ -36,7 +36,6 @@ namespace_id = "1001"
 [vars]
 SENDER_EMAIL = "sender@example.com"
 RECIPIENT_EMAIL = "you@example.com"
-EMAIL_ALLOWED_SENDERS = "you@example.com"
 
 [triggers]
 crons = ["0 0,6,12 * * *"]
