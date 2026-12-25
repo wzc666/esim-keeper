@@ -25,7 +25,7 @@
 
 ## 维护者发布 Android 签名版
 
-发布由 `.github/workflows/release.yml` 在推送 `v*` 标签时自动完成：检查标签与 `versionName` 一致、跑单测、从 Secrets 还原 keystore、构建签名 APK、`apksigner verify` 校验、生成 SHA-256，并创建**草稿** Release。请检查草稿后再手动发布。
+发布由 `.github/workflows/release.yml` 在推送 `v*` 标签时自动完成：先在没有密钥的 job 里检查标签与 `versionName` 一致、跑单测、构建未签名 APK；再由独立的签名 job 从 Secrets 还原 keystore、用 `apksigner` 签名并校验、生成 SHA-256，并创建**草稿** Release。Actions 一律锁定到 commit SHA，升级时请同时更新 SHA 与版本注释。请检查草稿后再手动发布。
 
 首次准备（密钥只生成一次，放在仓库目录外，不要提交到仓库）：
 

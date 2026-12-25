@@ -2,6 +2,11 @@ tmp_screens/
 
 # Firebase service account keys — never commit
 *adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+
+# 本地环境变量
+.env*
 
 # Firebase Android 配置（含个人 Firebase 工程信息）
 google-services.json
