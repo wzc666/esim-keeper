@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-label="eSIM 管家：让每一张卡都活着">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17181B"/><stop offset="1" stop-color="#0B0C0E"/></linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF"/><stop offset="1" stop-color="#E9E9E6"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#73D7A4" stop-opacity=".20"/><stop offset="1" stop-color="#73D7A4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".18" stop-color="#fff"/><stop offset=".82" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#FFF" stroke-opacity=".035"/></pattern>
+    <mask id="edge"><rect width="1280" height="440" fill="url(#fade)"/></mask>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M390 522H452L494 440L552 604L596 522H642" fill="none" stroke="#000" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/></mask>
+    <clipPath id="card"><rect width="1280" height="440" rx="28"/></clipPath>
+  </defs>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+    .run{stroke-dasharray:190 1500;animation:run 4.2s linear infinite}
+    .spark{stroke-dasharray:60 300;animation:spark 2.1s ease-in-out infinite}
+    .glow{transform-origin:260px 214px;animation:beat 2.1s ease-in-out infinite}
+    .dot{animation:blink 2.1s ease-in-out infinite}
+    .ring{animation:ring 2.4s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes ring{from{stroke-dasharray:0 100}to{stroke-dasharray:78 100}}
+    @keyframes run{from{stroke-dashoffset:1690}to{stroke-dashoffset:0}}
+    @keyframes spark{from{stroke-dashoffset:360}to{stroke-dashoffset:0}}
+    @keyframes beat{0%,100%{transform:scale(.92);opacity:.6}40%{transform:scale(1.1);opacity:1}}
+    @keyframes blink{0%,100%{opacity:.35}40%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){.run,.spark,.glow,.dot,.ring{animation:none}}
+  </style>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="440" fill="url(#bg)"/>
+    <rect width="1280" height="440" fill="url(#grid)" mask="url(#edge)"/>
+    <circle class="glow" cx="260" cy="214" r="240" fill="url(#glow)"/>
+    <g mask="url(#edge)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+      <path d="M0 376H470L492 340L522 410L546 376H820L842 346L870 404L892 376H1280" stroke="#3A3C42"/>
+      <path class="run" d="M0 376H470L492 340L522 410L546 376H820L842 346L870 404L892 376H1280" stroke="#73D7A4"/>
+    </g>
+    <g transform="translate(120 74) scale(.2734)">
+      <rect width="1024" height="1024" rx="231" fill="#111214" stroke="#34363C" stroke-width="6"/>
+      <g mask="url(#cut)"><path d="M388 262H592L722 392V676Q722 762 636 762H388Q302 762 302 676V348Q302 262 388 262Z" fill="url(#glyph)"/></g>
+      <path class="spark" d="M390 522H452L494 440L552 604L596 522H642" fill="none" stroke="#73D7A4" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="468" y="156" font-size="76" font-weight="700" fill="#F4F4F4" letter-spacing="-1">eSIM 管家</text>
+    <text x="471" y="212" font-size="30" font-weight="500" fill="#D5D6D8">让每一张卡，都活着。</text>
+    <text x="471" y="256" font-size="20" fill="#9B9EA4">保号规则 · 到期倒计时 · 多端同步 · 三路提醒</text>
+    <g font-size="16" font-weight="600">
+      <g transform="translate(471 286)"><rect width="104" height="36" rx="18" fill="#1D2422" stroke="#2F4A3F"/><circle class="dot" cx="20" cy="18" r="4.5" fill="#73D7A4"/><text x="34" y="24" fill="#73D7A4">安全</text></g>
+      <g transform="translate(587 286)"><rect width="136" height="36" rx="18" fill="#26221B" stroke="#57462B"/><circle class="dot" cx="20" cy="18" r="4.5" fill="#F0B35A"/><text x="34" y="24" fill="#F0B35A">临近到期</text></g>
+      <g transform="translate(735 286)"><rect width="120" height="36" rx="18" fill="#291A1D" stroke="#5B2A31"/><circle class="dot" cx="20" cy="18" r="4.5" fill="#FF5A66"/><text x="34" y="24" fill="#FF5A66">需处理</text></g>
+    </g>
+    <g transform="translate(1062 186)" text-anchor="middle">
+      <circle r="92" fill="none" stroke="#26282C" stroke-width="12"/>
+      <circle class="ring" r="92" fill="none" stroke="#73D7A4" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="78 100" transform="rotate(-90)"/>
+      <text y="14" font-size="58" font-weight="700" fill="#F4F4F4">168</text><text y="44" font-size="16" fill="#9B9EA4">天后到期</text>
+    </g>
+    <rect x=".5" y=".5" width="1279" height="439" rx="28" fill="none" stroke="#2A2C31"/>
+  </g>
+</svg>

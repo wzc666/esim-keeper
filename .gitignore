@@ -1,0 +1,15 @@
+tmp_screens/
+
+# Firebase service account keys — never commit
+*adminsdk*.json
+
+# Firebase Android 配置（含个人 Firebase 工程信息）
+google-services.json
+
+# 个人线上部署配置（域名 / D1 ID 等），不要提交
+worker/wrangler.production.toml
+
+# 发布签名密钥（不要提交）
+*.jks
+*.jks.b64
+*.keystore

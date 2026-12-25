@@ -1,0 +1,42 @@
+# 复制为 wrangler.production.toml（已 .gitignore，不要提交），填入自己的线上配置。
+# 部署时使用 --config 指定：bun run deploy:production（表结构由 Worker 运行时自动迁移）
+# 文件缺失时 wrangler 会直接失败，不会回退到通用 wrangler.toml。
+name = "esimkeeper-api"
+main = "src/index.ts"
+compatibility_date = "2024-09-01"
+# 已使用自定义域名时关闭 *.workers.dev 额外公网入口
+workers_dev = false
+keep_vars = true
+
+# 自定义域名（替代可能被污染/不可达的 *.workers.dev）
+routes = [
+  { pattern = "esim.example.com", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "esimkeeper"
+database_id = "<your-d1-database-id>"
+
+[[send_email]]
+name = "SEND_EMAIL"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# 可选通道变量：替换为真实地址；不使用邮件提醒时删掉整个 [vars] 段。
+# 从旧版升级必须补上 SENDER_EMAIL，否则邮件提醒会被静默跳过。
+# 收件地址须为已验证目标地址；发件域只启用 Email Routing 时可发往已验证地址
+# （Cloudflare 称为 legacy 路径），或在 Email Sending 中 onboard 发件域。
+[vars]
+SENDER_EMAIL = "sender@example.com"
+RECIPIENT_EMAIL = "you@example.com"
+EMAIL_ALLOWED_SENDERS = "you@example.com"
+
+[triggers]
+crons = ["0 0,6,12 * * *"]

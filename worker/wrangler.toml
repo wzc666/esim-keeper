@@ -1,0 +1,45 @@
+name = "esimkeeper-api"
+main = "src/index.ts"
+compatibility_date = "2024-09-01"
+
+# 默认使用 *.workers.dev；绑定自有域名时在 Cloudflare Dashboard 或
+# 不提交的 wrangler.production.toml 里添加 routes。
+workers_dev = true
+
+# 保留在 Cloudflare Dashboard 中配置的变量，避免部署时被覆盖/删除。
+keep_vars = true
+
+# D1：故意不写 database_id。首次部署时 wrangler 会自动创建并绑定 D1，
+# 后续部署保持该绑定（官方 automatic provisioning 行为，便于 Fork 后 Sync fork）。
+# 表结构由 Worker 运行时 src/migrations.ts 自动迁移，不再使用 wrangler d1 migrations。
+[[d1_databases]]
+binding = "DB"
+database_name = "esimkeeper"
+
+# 邮件发送是可选功能：保留 binding 不影响未接入邮件域名的账号部署
+# （官方文档：部署不校验发件域是否 onboard，也不需要 Email Sending 权限）。
+# 只有同时配置 SENDER_EMAIL、RECIPIENT_EMAIL 且发件域已启用 Email Routing
+# （收件地址为已验证目标地址，或已 onboard Email Sending）时才会真正发信。
+[[send_email]]
+name = "SEND_EMAIL"
+
+# 认证/API 限流：每 IP 120 次/分钟（Rate Limiting binding，按 Cloudflare location 近似计数）
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# 可选变量（在 Cloudflare Dashboard 配置即可，keep_vars 会保留；勿在此提交真实邮箱）：
+#   RECIPIENT_EMAIL        收件邮箱（须为已验证目标地址）
+#   SENDER_EMAIL           发件地址（须属于已启用 Email Routing 或已 onboard Email Sending 的域名）
+#   EMAIL_ALLOWED_SENDERS  允许转发建卡的发件人（逗号分隔；缺省回退 RECIPIENT_EMAIL）
+#   EMAIL_REQUIRE_DMARC    设为 "0" 可关闭 DMARC 校验（仅调试）
+# 从旧版升级必须设置 SENDER_EMAIL，否则邮件提醒会被静默跳过。
+# Secrets（wrangler secret put）: API_TOKEN, TG_BOT_TOKEN, TG_CHAT_ID, FCM_SERVICE_ACCOUNT
+
+# 北京 08/14/20（UTC 0/6/12）：临期卡每天 3 次提醒（TG + Email + App 通知）
+[triggers]
+crons = ["0 0,6,12 * * *"]

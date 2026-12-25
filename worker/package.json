@@ -1,0 +1,27 @@
+{
+  "name": "esimkeeper-worker",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "deploy:production": "wrangler deploy --config wrangler.production.toml"
+  },
+  "cloudflare": {
+    "bindings": {
+      "API_TOKEN": {
+        "description": "App 与服务端共用的预共享 Token，至少 32 个字符。可用 `openssl rand -hex 32` 或密码管理器生成 32 位以上的随机字母数字；也可在 Cloudflare 控制台 → Worker → 设置 → 变量和机密 中填写。部署后还要在 App「设置 → 云同步」填入同一 Token。"
+      }
+    }
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261121.1",
+    "typescript": "^7.0.2",
+    "wrangler": "4.80.0"
+  },
+  "dependencies": {
+    "postal-mime": "^4.2.1"
+  }
+}

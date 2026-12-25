@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#1A1B1E"/>
+      <stop offset="1" stop-color="#0B0C0E"/>
+    </linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E9E9E6"/>
+    </linearGradient>
+    <mask id="pulse" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <path d="M 390 522 H 452 L 494 440 L 552 604 L 596 522 H 642"
+            fill="none" stroke="#000" stroke-width="54"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="1024" height="1024" rx="231" ry="231"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect x="3" y="3" width="1018" height="1018" rx="228" ry="228"
+          fill="none" stroke="#2A2C31" stroke-width="6"/>
+  </g>
+
+  <g mask="url(#pulse)">
+    <path d="M 388 262 H 592 L 722 392 V 676 Q 722 762 636 762 H 388 Q 302 762 302 676 V 348 Q 302 262 388 262 Z"
+          fill="url(#glyph)"/>
+  </g>
+</svg>

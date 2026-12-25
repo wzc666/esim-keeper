@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" role="img" aria-label="架构：Android App 通过 HTTPS 与 Cloudflare Worker 双向同步，定时任务把提醒发到手机推送、Telegram 和邮件">
+<defs><marker id="gr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#73D7A4"/></marker><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#F0B35A"/></marker></defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}.flow{stroke-dasharray:10 14;animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-48}}@media (prefers-reduced-motion:reduce){.flow{animation:none}}</style>
+<rect x=".5" y=".5" width="1279" height="539" rx="28" fill="#0B0C0E" stroke="#2A2C31"/>
+<rect x="36" y="36" width="330" height="468" rx="24" fill="#131417" stroke="#2A2C31"/><text x="62" y="78" font-size="22" font-weight="700" fill="#F4F4F4">Android App</text><text x="62" y="104" font-size="15" fill="#9B9EA4">离线优先，本地库为准</text>
+<rect x="496" y="36" width="330" height="468" rx="24" fill="#131417" stroke="#2A2C31"/><text x="522" y="78" font-size="22" font-weight="700" fill="#F4F4F4">Cloudflare</text><text x="522" y="104" font-size="15" fill="#9B9EA4">接口、数据与定时任务</text>
+<rect x="956" y="36" width="288" height="468" rx="24" fill="#131417" stroke="#2A2C31"/><text x="982" y="78" font-size="22" font-weight="700" fill="#F4F4F4">提醒送达</text><text x="982" y="104" font-size="15" fill="#9B9EA4">同一批内容，三路发送</text>
+<rect x="66" y="128" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="201.0" y="169.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">Compose 界面</text>
+<rect x="66" y="226" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="201.0" y="257.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">规则引擎</text>
+<text x="201.0" y="281.0" text-anchor="middle" font-size="15" fill="#9B9EA4">算到期、选最急</text>
+<rect x="66" y="324" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="201.0" y="365.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">Room 本地库</text>
+<rect x="66" y="418" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#4C8A6C"/>
+<text x="201.0" y="449.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">WorkManager</text>
+<text x="201.0" y="473.0" text-anchor="middle" font-size="15" fill="#9B9EA4">自动同步与重试</text>
+<rect x="526" y="128" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#7A6038"/>
+<text x="661.0" y="159.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">邮件录入</text>
+<text x="661.0" y="183.0" text-anchor="middle" font-size="15" fill="#9B9EA4">转发订单，生成草稿</text>
+<rect x="526" y="226" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="661.0" y="267.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">D1 数据库</text>
+<rect x="526" y="324" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#7A6038"/>
+<text x="661.0" y="355.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">定时任务</text>
+<text x="661.0" y="379.0" text-anchor="middle" font-size="15" fill="#9B9EA4">08:00 · 14:00 · 20:00</text>
+<rect x="526" y="418" width="270" height="68" rx="14" fill="#1A1B1E" stroke="#4C8A6C"/>
+<text x="661.0" y="449.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">Worker API</text>
+<text x="661.0" y="473.0" text-anchor="middle" font-size="15" fill="#9B9EA4">Token 验证与限流</text>
+<rect x="986" y="158" width="228" height="76" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="1100.0" y="193.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">手机推送</text>
+<text x="1100.0" y="217.0" text-anchor="middle" font-size="15" fill="#9B9EA4">FCM，轮询兜底</text>
+<rect x="986" y="276" width="228" height="76" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="1100.0" y="321.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">Telegram</text>
+<rect x="986" y="394" width="228" height="76" rx="14" fill="#1A1B1E" stroke="#3A3C42"/>
+<text x="1100.0" y="439.0" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F4F4">邮件</text>
+<path d="M201 200V220" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#gr)" marker-start="url(#gr)"/>
+<path class="flow" d="M201 200V220" fill="none" stroke="#73D7A4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M201 298V318" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#gr)" marker-start="url(#gr)"/>
+<path class="flow" d="M201 298V318" fill="none" stroke="#73D7A4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M201 396V412" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#gr)" marker-start="url(#gr)"/>
+<path class="flow" d="M201 396V412" fill="none" stroke="#73D7A4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M344 452H518" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#gr)" marker-start="url(#gr)"/>
+<path class="flow" d="M344 452H518" fill="none" stroke="#73D7A4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M661 200V220" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#am)"/>
+<path class="flow" d="M661 200V220" fill="none" stroke="#F0B35A" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M661 318V300" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#am)" marker-start="url(#am)"/>
+<path class="flow" d="M661 318V300" fill="none" stroke="#F0B35A" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M520 434H510V260H520" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#gr)" marker-start="url(#gr)"/>
+<path class="flow" d="M520 434H510V260H520" fill="none" stroke="#73D7A4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M800 346H890V196H978" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#am)"/>
+<path class="flow" d="M800 346H890V196H978" fill="none" stroke="#F0B35A" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M800 358H920V314H978" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#am)"/>
+<path class="flow" d="M800 358H920V314H978" fill="none" stroke="#F0B35A" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M800 370H890V432H978" fill="none" stroke="#3A3C42" stroke-width="2" marker-end="url(#am)"/>
+<path class="flow" d="M800 370H890V432H978" fill="none" stroke="#F0B35A" stroke-width="2.5" stroke-linecap="round"/>
+<text x="431" y="436" text-anchor="middle" font-size="15" font-weight="600" fill="#73D7A4">HTTPS</text><text x="431" y="478" text-anchor="middle" font-size="14" fill="#9B9EA4">双向同步</text>
+</svg>

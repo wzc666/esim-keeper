@@ -1,0 +1,54 @@
+package io.github.wzc666.esimkeeper.data.backup
+
+import java.security.SecureRandom
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * 备份口令加密（N18）：AES-256-GCM + PBKDF2-HMAC-SHA256。
+ * 线上格式 `EK1|salt|iv|ciphertext`（均 base64）；不依赖平台 Keystore，跨设备可还原。
+ */
+object BackupCodec {
+
+    private const val ITERATIONS = 120_000
+    private const val KEY_BITS = 256
+    private const val MAGIC = "EK1"
+
+    class BackupException(message: String) : Exception(message)
+
+    fun encrypt(plain: String, passphrase: CharArray): String {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, deriveKey(passphrase, salt), GCMParameterSpec(128, iv))
+        val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        val b64 = Base64.getEncoder()
+        return listOf(MAGIC, b64.encodeToString(salt), b64.encodeToString(iv), b64.encodeToString(ct))
+            .joinToString("|")
+    }
+
+    fun decrypt(blob: String, passphrase: CharArray): String {
+        val parts = blob.trim().split("|")
+        if (parts.size != 4 || parts[0] != MAGIC) throw BackupException("不是有效的备份文件")
+        val b64 = Base64.getDecoder()
+        return try {
+            val salt = b64.decode(parts[1])
+            val iv = b64.decode(parts[2])
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, deriveKey(passphrase, salt), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(b64.decode(parts[3])), Charsets.UTF_8)
+        } catch (e: Exception) {
+            throw BackupException("口令错误或文件损坏")
+        }
+    }
+
+    private fun deriveKey(passphrase: CharArray, salt: ByteArray): SecretKeySpec {
+        val spec = PBEKeySpec(passphrase, salt, ITERATIONS, KEY_BITS)
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+    }
+}
