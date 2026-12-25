@@ -88,7 +88,7 @@ import io.github.wzc666.esimkeeper.ui.common.RechargeDialog
 import io.github.wzc666.esimkeeper.ui.common.SectionTitle
 import io.github.wzc666.esimkeeper.ui.common.TaskAction
 import io.github.wzc666.esimkeeper.ui.expenses.ExpenseDialog
-import io.github.wzc666.esimkeeper.ui.theme.TeslaColors
+import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
 import io.github.wzc666.esimkeeper.ui.theme.riskColor
 import androidx.compose.material3.Surface
 import kotlinx.coroutines.launch
@@ -139,11 +139,11 @@ fun DashboardScreen(
                             textStyle = MaterialTheme.typography.bodyMedium,
                             shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = TeslaColors.CardHigh,
-                                unfocusedContainerColor = TeslaColors.CardHigh,
+                                focusedContainerColor = CockpitColors.CardHigh,
+                                unfocusedContainerColor = CockpitColors.CardHigh,
                                 focusedBorderColor = Color.Transparent,
                                 unfocusedBorderColor = Color.Transparent,
-                                cursorColor = TeslaColors.Text,
+                                cursorColor = CockpitColors.Text,
                             ),
                             modifier = Modifier.fillMaxWidth().height(52.dp).focusRequester(searchFocus),
                         )
@@ -486,8 +486,8 @@ private fun TaskRow(task: CardTask, onOpen: () -> Unit, onAction: () -> Unit) {
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = TeslaColors.Card),
-        border = BorderStroke(1.dp, TeslaColors.Border),
+        colors = CardDefaults.cardColors(containerColor = CockpitColors.Card),
+        border = BorderStroke(1.dp, CockpitColors.Border),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -497,8 +497,8 @@ private fun TaskRow(task: CardTask, onOpen: () -> Unit, onAction: () -> Unit) {
                 Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(TeslaColors.CardHigh)
-                    .border(1.dp, TeslaColors.Border, RoundedCornerShape(8.dp)),
+                    .background(CockpitColors.CardHigh)
+                    .border(1.dp, CockpitColors.Border, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -551,7 +551,7 @@ private fun SetupRow(row: DashboardRow, onOpen: () -> Unit) {
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = TeslaColors.Card,
+        color = CockpitColors.Card,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -630,8 +630,8 @@ private fun DashboardRowCard(row: DashboardRow, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = TeslaColors.Card),
-        border = BorderStroke(1.dp, TeslaColors.Border),
+        colors = CardDefaults.cardColors(containerColor = CockpitColors.Card),
+        border = BorderStroke(1.dp, CockpitColors.Border),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
@@ -642,8 +642,8 @@ private fun DashboardRowCard(row: DashboardRow, onClick: () -> Unit) {
                 Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(TeslaColors.CardHigh)
-                    .border(1.dp, TeslaColors.Border, RoundedCornerShape(8.dp)),
+                    .background(CockpitColors.CardHigh)
+                    .border(1.dp, CockpitColors.Border, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

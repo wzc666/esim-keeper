@@ -105,7 +105,7 @@ import io.github.wzc666.esimkeeper.ui.common.Money
 import io.github.wzc666.esimkeeper.ui.common.TaskAction
 import io.github.wzc666.esimkeeper.ui.common.SystemSettings
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
-import io.github.wzc666.esimkeeper.ui.theme.TeslaColors
+import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
 import io.github.wzc666.esimkeeper.ui.expenses.ExpenseDialog
 import io.github.wzc666.esimkeeper.ui.expenses.categoryOf
 import io.github.wzc666.esimkeeper.ui.theme.riskColor
@@ -682,14 +682,14 @@ private fun StatusBanner(d: CardDetail) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFF26282C), Color(0xFF191A1D))))
-                .border(1.dp, TeslaColors.Border, RoundedCornerShape(22.dp))
+                .border(1.dp, CockpitColors.Border, RoundedCornerShape(22.dp))
                 .padding(16.dp),
         ) {
             Text("已归档", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 "历史与费用仍保留；右上角「更多」可恢复",
                 style = MaterialTheme.typography.labelMedium,
-                color = TeslaColors.Muted,
+                color = CockpitColors.Muted,
             )
         }
         return
@@ -741,10 +741,10 @@ private fun StatusBanner(d: CardDetail) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF26282C), Color(0xFF191A1D))))
-            .border(1.dp, TeslaColors.Border, RoundedCornerShape(22.dp))
+            .border(1.dp, CockpitColors.Border, RoundedCornerShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 15.dp),
     ) {
-        Text(mainLabel, style = MaterialTheme.typography.labelSmall, color = TeslaColors.Muted)
+        Text(mainLabel, style = MaterialTheme.typography.labelSmall, color = CockpitColors.Muted)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 number,
@@ -759,12 +759,12 @@ private fun StatusBanner(d: CardDetail) {
                 Text(
                     unit,
                     style = MaterialTheme.typography.labelMedium,
-                    color = TeslaColors.Muted,
+                    color = CockpitColors.Muted,
                     modifier = Modifier.padding(start = 7.dp, bottom = 8.dp),
                 )
             }
         }
-        Text(sub, style = MaterialTheme.typography.labelSmall, color = TeslaColors.Muted)
+        Text(sub, style = MaterialTheme.typography.labelSmall, color = CockpitColors.Muted)
         if (fraction != null) {
             Box(
                 Modifier
@@ -772,7 +772,7 @@ private fun StatusBanner(d: CardDetail) {
                     .padding(top = 12.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(TeslaColors.BorderStrong),
+                    .background(CockpitColors.BorderStrong),
             ) {
                 Box(
                     Modifier
@@ -794,7 +794,7 @@ private fun StatusBanner(d: CardDetail) {
                 Text(
                     heroTag,
                     style = MaterialTheme.typography.labelSmall,
-                    color = TeslaColors.Muted,
+                    color = CockpitColors.Muted,
                 )
             } else {
                 Spacer(Modifier.weight(1f))
@@ -839,8 +839,8 @@ private fun RuleCard(
         onClick = onEdit,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = TeslaColors.Card),
-        border = BorderStroke(1.dp, TeslaColors.Border),
+        colors = CardDefaults.cardColors(containerColor = CockpitColors.Card),
+        border = BorderStroke(1.dp, CockpitColors.Border),
     ) {
         Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(

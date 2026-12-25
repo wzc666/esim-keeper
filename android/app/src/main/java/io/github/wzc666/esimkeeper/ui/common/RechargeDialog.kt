@@ -35,7 +35,7 @@ import io.github.wzc666.esimkeeper.domain.Tier
 import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
-import io.github.wzc666.esimkeeper.ui.theme.TeslaColors
+import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
 import java.time.Instant
 
 /**
@@ -72,7 +72,7 @@ fun RechargeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(22.dp),
-        containerColor = TeslaColors.CardHigh,
+        containerColor = CockpitColors.CardHigh,
         title = { Text("充值打卡") },
         text = {
             Column(

@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
-import io.github.wzc666.esimkeeper.ui.theme.TeslaColors
+import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
 
 /** 保活打卡：默认今天，可选历史日期；确认后由调用方写打卡。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,7 +35,7 @@ fun QuickCheckinDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(22.dp),
-        containerColor = TeslaColors.CardHigh,
+        containerColor = CockpitColors.CardHigh,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

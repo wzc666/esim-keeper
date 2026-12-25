@@ -41,7 +41,7 @@ import io.github.wzc666.esimkeeper.domain.ExpenseCategory
 import io.github.wzc666.esimkeeper.ui.common.Labels
 import io.github.wzc666.esimkeeper.ui.common.Money
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
-import io.github.wzc666.esimkeeper.ui.theme.TeslaColors
+import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -97,7 +97,7 @@ fun ExpenseDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(22.dp),
-        containerColor = TeslaColors.CardHigh,
+        containerColor = CockpitColors.CardHigh,
         title = { Text(if (initial == null) "记一笔费用" else "编辑费用") },
         text = {
             Column(
@@ -135,12 +135,12 @@ fun ExpenseDialog(
                         Surface(
                             onClick = { category = c },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primary else TeslaColors.Card,
+                            color = if (selected) MaterialTheme.colorScheme.primary else CockpitColors.Card,
                             contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
                                 1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary else TeslaColors.Border,
+                                if (selected) MaterialTheme.colorScheme.primary else CockpitColors.Border,
                             ),
                         ) {
                             Text(
