@@ -632,6 +632,10 @@ fun DetailScreen(
                 }
             },
             onDismiss = { addRuleDialog = false },
+            todayEpochDay = TimeMath.todayEpochDay(
+                Instant.now(),
+                RegionTable.zoneOfIso(detail?.card?.regionIso),
+            ),
         )
     }
 
@@ -651,6 +655,10 @@ fun DetailScreen(
             },
             onDismiss = { editRuleDialog = null },
             isEdit = true,
+            todayEpochDay = TimeMath.todayEpochDay(
+                Instant.now(),
+                RegionTable.zoneOfIso(detail?.card?.regionIso),
+            ),
             onDelete = {
                 editRuleDialog = null
                 vm.deleteRule(entity.id)
