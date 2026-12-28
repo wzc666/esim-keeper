@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
@@ -55,8 +57,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.wzc666.esimkeeper.domain.CardKind
 import io.github.wzc666.esimkeeper.domain.CarrierPresets
 import io.github.wzc666.esimkeeper.domain.RuleType
+import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.Tolerance
+import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.ui.common.Labels
+import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -267,6 +272,7 @@ fun EntryScreen(
                 ruleDialog = null
             },
             onDismiss = { ruleDialog = null },
+            todayEpochDay = TimeMath.todayEpochDay(Instant.now(), RegionTable.zoneOfIso(regionIso)),
         )
     }
 }
@@ -330,10 +336,20 @@ fun RuleDraftDialog(
     draft: RuleDraft,
     onConfirm: (RuleDraft) -> Unit,
     onDismiss: () -> Unit,
+    todayEpochDay: Long,
     isEdit: Boolean = false,
     onDelete: (() -> Unit)? = null,
 ) {
-    var d by remember { mutableStateOf(draft) }
+    val todayStr = Labels.formatEpochDay(todayEpochDay)
+    var d by remember {
+        mutableStateOf(
+            if (draft.type == RuleType.ONE_TIME && draft.oneTimeByDays && draft.startDate.isBlank()) {
+                draft.copy(startDate = todayStr)
+            } else {
+                draft
+            }
+        )
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isEdit) "编辑规则" else "添加规则") },
@@ -344,7 +360,12 @@ fun RuleDraftDialog(
                     RuleType.entries.forEach { t ->
                         FilterChip(
                             selected = d.type == t,
-                            onClick = { d = d.copy(type = t) },
+                            onClick = {
+                                d = d.copy(
+                                    type = t,
+                                    startDate = if (t == RuleType.ONE_TIME && d.startDate.isBlank()) todayStr else d.startDate,
+                                )
+                            },
                             label = { Text(Labels.ruleType(t)) },
                         )
                     }
@@ -359,8 +380,81 @@ fun RuleDraftDialog(
                         )
                     }
 
-                    RuleType.ONE_TIME ->
-                        DatePickerField(d.expiryDate, "到期日", { d = d.copy(expiryDate = it) }, Modifier.fillMaxWidth())
+                    RuleType.ONE_TIME -> {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            listOf(true, false).forEachIndexed { idx, byDays ->
+                                SegmentedButton(
+                                    selected = d.oneTimeByDays == byDays,
+                                    onClick = {
+                                        d = d.copy(
+                                            oneTimeByDays = byDays,
+                                            startDate = if (byDays && d.startDate.isBlank()) todayStr else d.startDate,
+                                            baselineUnknown = if (byDays) false else d.baselineUnknown,
+                                        )
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index = idx, count = 2),
+                                ) {
+                                    Text(if (byDays) "按天数" else "指定到期日")
+                                }
+                            }
+                        }
+                        if (d.oneTimeByDays) {
+                            DatePickerField(
+                                d.startDate.ifBlank { todayStr },
+                                "起算日",
+                                { d = d.copy(startDate = it) },
+                                Modifier.fillMaxWidth(),
+                            )
+                            val days = d.validDays.toIntOrNull()
+                            val daysError = d.validDays.isNotBlank() &&
+                                (days == null || days !in 1..RuleDraft.MAX_ONE_TIME_DAYS)
+                            OutlinedTextField(
+                                d.validDays, { d = d.copy(validDays = it) },
+                                label = { Text("有效天数") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                isError = daysError,
+                                supportingText = if (daysError) {
+                                    { Text("请输入 1–${RuleDraft.MAX_ONE_TIME_DAYS} 的整数") }
+                                } else null,
+                            )
+                            val due = d.computedExpiryEpochDay()
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ) {
+                                Column(
+                                    Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        "将保存为",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        if (due != null) "到期日 ${Labels.formatEpochDay(due)}" else "到期日 —",
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        if (due != null) "起算日 + ${d.validDays} 天" else "填报有效天数后自动计算",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        } else {
+                            DatePickerField(d.expiryDate, "到期日", { d = d.copy(expiryDate = it) }, Modifier.fillMaxWidth())
+                        }
+                        if (isEdit && !d.oneTimeByDays) {
+                            Text(
+                                "已有规则只存了到期日，无法还原原始天数。切到「按天数」将按新的起算日重新计算并覆盖到期日。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = CockpitColors.Amber,
+                            )
+                        }
+                    }
 
                     RuleType.ACTIVITY -> {
                         OutlinedTextField(
@@ -400,14 +494,24 @@ fun RuleDraftDialog(
                         DatePickerField(d.activateDeadline, "启用截止日", { d = d.copy(activateDeadline = it) }, Modifier.fillMaxWidth())
                 }
                 OutlinedTextField(
-                    d.windowDays.ifBlank { d.cycleDays },
+                    if (d.type == RuleType.ONE_TIME && d.oneTimeByDays) {
+                        d.windowDays.ifBlank { d.validDays }
+                    } else {
+                        d.windowDays.ifBlank { d.cycleDays }
+                    },
                     { d = d.copy(windowDays = it) },
                     label = { Text("官方窗口天数（默认 180，定提醒起点）") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    supportingText = if (d.type == RuleType.ONE_TIME && d.oneTimeByDays) {
+                        { Text("留空时跟随有效天数") }
+                    } else null,
                 )
-                // ACTIVITY 基线由打卡派生，引擎不读 baselineUnknown，勾选只会误导
-                if (d.type != RuleType.ACTIVITY) {
+                // ACTIVITY 基线由打卡派生，引擎不读 baselineUnknown，勾选只会误导；
+                // ONE_TIME 按天数到期日必然已知，也不需要基线未知
+                val showBaselineUnknown = d.type != RuleType.ACTIVITY &&
+                    !(d.type == RuleType.ONE_TIME && d.oneTimeByDays)
+                if (showBaselineUnknown) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = d.baselineUnknown, onCheckedChange = { d = d.copy(baselineUnknown = it) })
                         Text("基线未知（先置灰，查后补录）")

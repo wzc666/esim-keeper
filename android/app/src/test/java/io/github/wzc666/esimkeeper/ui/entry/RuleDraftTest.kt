@@ -4,7 +4,9 @@ import io.github.wzc666.esimkeeper.data.TiersCodec
 import io.github.wzc666.esimkeeper.data.db.RuleEntity
 import io.github.wzc666.esimkeeper.domain.RuleType
 import io.github.wzc666.esimkeeper.domain.Tier
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -118,5 +120,124 @@ class RuleDraftTest {
             .copy(tiersText = "20=45; 33=90")
             .toUpdatedEntity(base)!!
         assertEquals(listOf(Tier(20.0, 45), Tier(33.0, 90)), TiersCodec.decode(updated.tiers))
+    }
+
+    @Test
+    fun oneTime_byDays_computesExpiryAndWindow() {
+        val e = RuleDraft(
+            type = RuleType.ONE_TIME,
+            oneTimeByDays = true,
+            startDate = "2026-12-28",
+            validDays = "365",
+        ).toEntity()!!
+        assertEquals(LocalDate.parse("2027-12-28").toEpochDay(), e.expiryEpochDay)
+        assertEquals(365, e.windowDays)
+        assertFalse(e.baselineUnknown)
+    }
+
+    @Test
+    fun oneTime_byDays_explicitWindowWins() {
+        val e = RuleDraft(
+            type = RuleType.ONE_TIME,
+            oneTimeByDays = true,
+            startDate = "2026-12-28",
+            validDays = "365",
+            windowDays = "180",
+        ).toEntity()!!
+        assertEquals(180, e.windowDays)
+    }
+
+    @Test
+    fun oneTime_byDays_rejectsInvalidDays() {
+        listOf("", "0", "-1", "1.5", "abc", "36501").forEach { days ->
+            assertNull(
+                "days=$days",
+                RuleDraft(
+                    type = RuleType.ONE_TIME,
+                    oneTimeByDays = true,
+                    startDate = "2026-12-28",
+                    validDays = days,
+                ).toEntity(),
+            )
+        }
+    }
+
+    @Test
+    fun oneTime_byDays_requiresValidStartDate() {
+        assertNull(
+            RuleDraft(type = RuleType.ONE_TIME, oneTimeByDays = true, validDays = "30").toEntity(),
+        )
+        assertNull(
+            RuleDraft(
+                type = RuleType.ONE_TIME,
+                oneTimeByDays = true,
+                startDate = "2026/12/28",
+                validDays = "30",
+            ).toEntity(),
+        )
+    }
+
+    @Test
+    fun oneTime_byDays_clearsBaselineUnknown() {
+        val e = RuleDraft(
+            type = RuleType.ONE_TIME,
+            oneTimeByDays = true,
+            startDate = "2026-12-28",
+            validDays = "30",
+            baselineUnknown = true,
+        ).toEntity()!!
+        assertFalse(e.baselineUnknown)
+        assertEquals(LocalDate.parse("2027-01-27").toEpochDay(), e.expiryEpochDay)
+    }
+
+    @Test
+    fun oneTime_dateMode_keepsExistingBehaviour() {
+        val e = RuleDraft(
+            type = RuleType.ONE_TIME,
+            oneTimeByDays = false,
+            expiryDate = "2027-05-01",
+        ).toEntity()!!
+        assertEquals(LocalDate.parse("2027-05-01").toEpochDay(), e.expiryEpochDay)
+        assertNull(
+            RuleDraft(type = RuleType.ONE_TIME, oneTimeByDays = false, baselineUnknown = true).toEntity()
+                ?.expiryEpochDay,
+        )
+    }
+
+    @Test
+    fun oneTime_byDays_summaryShowsComputedExpiry() {
+        val s = RuleDraft(
+            type = RuleType.ONE_TIME,
+            oneTimeByDays = true,
+            startDate = "2026-12-28",
+            validDays = "365",
+        ).summary()
+        assertEquals("一次性有效期 · 365 天 · 至 2027-12-28", s)
+    }
+
+    @Test
+    fun fromEntity_oneTime_defaultsToDateModeAndPreservesExpiry() {
+        val expiry = LocalDate.parse("2027-05-01").toEpochDay()
+        val base = RuleEntity(
+            id = "r1", cardId = "c1", type = RuleType.ONE_TIME.name,
+            expiryEpochDay = expiry, updatedAt = 1,
+        )
+        val draft = RuleDraft.fromEntity(base)
+        assertFalse(draft.oneTimeByDays)
+        val updated = draft.toUpdatedEntity(base)!!
+        assertEquals(expiry, updated.expiryEpochDay)
+    }
+
+    @Test
+    fun toUpdatedEntity_switchToDaysRecalculatesExpiry() {
+        val oldExpiry = LocalDate.parse("2027-05-01").toEpochDay()
+        val base = RuleEntity(
+            id = "r1", cardId = "c1", type = RuleType.ONE_TIME.name,
+            expiryEpochDay = oldExpiry, updatedAt = 1,
+        )
+        val updated = RuleDraft.fromEntity(base)
+            .copy(oneTimeByDays = true, startDate = "2026-12-28", validDays = "30")
+            .toUpdatedEntity(base)!!
+        assertEquals(LocalDate.parse("2027-01-27").toEpochDay(), updated.expiryEpochDay)
     }
 }

@@ -18,6 +18,12 @@ data class RuleDraft(
     val cycleDays: String = "",
     /** ONE_TIME/RECHARGE：到期日 yyyy-MM-dd */
     val expiryDate: String = "",
+    /** ONE_TIME：true=按天数（起算日+有效天数），false=指定到期日 */
+    val oneTimeByDays: Boolean = true,
+    /** ONE_TIME 按天数：起算日 yyyy-MM-dd */
+    val startDate: String = "",
+    /** ONE_TIME 按天数：有效天数（1..MAX_ONE_TIME_DAYS） */
+    val validDays: String = "",
     /** ACTIVATE_BY：截止日 yyyy-MM-dd */
     val activateDeadline: String = "",
     /** BALANCE_MIN */
@@ -35,6 +41,14 @@ data class RuleDraft(
     /** 编辑模式保留原分档表编码 */
     private val preservedTiers: String? = null,
 ) {
+    /** ONE_TIME 按天数：由起算日 + 有效天数算出的到期日；未启用或输入非法返回 null */
+    fun computedExpiryEpochDay(): Long? {
+        if (type != RuleType.ONE_TIME || !oneTimeByDays) return null
+        val days = validDays.toIntOrNull()?.takeIf { it in 1..MAX_ONE_TIME_DAYS } ?: return null
+        val start = Labels.parseEpochDay(startDate) ?: return null
+        return start + days
+    }
+
     /** 校验并转换；缺必填返回 null（表单提示） */
     fun toEntity(): RuleEntity? {
         val encodedTiers: String? = if (type == RuleType.RECHARGE) {
@@ -51,11 +65,27 @@ data class RuleDraft(
             tiers = encodedTiers,
         )
         return when (type) {
-            RuleType.RECHARGE, RuleType.ONE_TIME -> {
+            RuleType.RECHARGE -> {
                 // 基线未知（预设/未查到期日）：允许空日期建档，引擎按 GRAY 处理，待办提醒补录
                 val d = Labels.parseEpochDay(expiryDate)
                 if (d == null && !baselineUnknown) return null
                 base.copy(expiryEpochDay = d)
+            }
+
+            RuleType.ONE_TIME -> {
+                if (oneTimeByDays) {
+                    val due = computedExpiryEpochDay() ?: return null
+                    base.copy(
+                        expiryEpochDay = due,
+                        baselineUnknown = false,
+                        windowDays = windowDays.toIntOrNull()?.takeIf { it > 0 }
+                            ?: validDays.toInt(),
+                    )
+                } else {
+                    val d = Labels.parseEpochDay(expiryDate)
+                    if (d == null && !baselineUnknown) return null
+                    base.copy(expiryEpochDay = d)
+                }
             }
 
             RuleType.ACTIVITY -> {
@@ -101,7 +131,14 @@ data class RuleDraft(
     fun summary(): String {
         val label = Labels.ruleType(type)
         return when (type) {
-            RuleType.RECHARGE, RuleType.ONE_TIME -> "$label · 至 ${expiryDate.ifBlank { "?" }}"
+            RuleType.RECHARGE -> "$label · 至 ${expiryDate.ifBlank { "?" }}"
+            RuleType.ONE_TIME -> if (oneTimeByDays) {
+                val due = computedExpiryEpochDay()
+                "$label · ${validDays.ifBlank { "?" }} 天" +
+                    (due?.let { " · 至 ${Labels.formatEpochDay(it)}" } ?: "")
+            } else {
+                "$label · 至 ${expiryDate.ifBlank { "?" }}"
+            }
             RuleType.ACTIVITY -> "$label · ${cycleDays.ifBlank { "?" }} 天周期" +
                 expiryDate.takeIf { it.isNotBlank() }?.let { " · 自 $it 起算" }.orEmpty()
             RuleType.BALANCE_MIN -> "$label · 下限 ${balanceMin.ifBlank { "?" }}"
@@ -116,6 +153,7 @@ data class RuleDraft(
             type = runCatching { RuleType.valueOf(e.type) }.getOrDefault(RuleType.RECHARGE),
             cycleDays = e.cycleDays?.toString().orEmpty(),
             expiryDate = e.expiryEpochDay?.let { Labels.formatEpochDay(it) }.orEmpty(),
+            oneTimeByDays = false,
             activateDeadline = e.activateDeadlineEpochDay?.let { Labels.formatEpochDay(it) }.orEmpty(),
             balanceMin = e.balanceMin?.let { it.toString() } ?: "",
             zeroBalanceMonths = e.zeroBalanceMonths?.toString().orEmpty(),
@@ -126,5 +164,7 @@ data class RuleDraft(
             baselineUnknown = e.baselineUnknown,
             preservedTiers = e.tiers,
         )
+
+        const val MAX_ONE_TIME_DAYS = 36500
     }
 }
