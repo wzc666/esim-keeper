@@ -5,8 +5,8 @@
 <br>
 
 ![Android](https://img.shields.io/badge/Android-10%2B-73D7A4?style=for-the-badge&logo=android&logoColor=white&labelColor=101113)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.1-F4F4F4?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=101113)
-![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-F4F4F4?style=for-the-badge&logo=jetpackcompose&logoColor=white&labelColor=101113)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-F4F4F4?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=101113)
+![Compose](https://img.shields.io/badge/Compose%20Multiplatform-Material%203-F4F4F4?style=for-the-badge&logo=jetpackcompose&logoColor=white&labelColor=101113)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F0B35A?style=for-the-badge&logo=cloudflare&logoColor=white&labelColor=101113)
 
 **手里的 eSIM 和 SIM 越多，越容易忘掉哪张快过期。**<br>
@@ -91,9 +91,9 @@ eSIM 管家记住每张卡的保号规则，算好日子，在它失效前提醒
 
 | 部分 | 技术 |
 |:--|:--|
-| 客户端 | Kotlin · Jetpack Compose · Hilt · Room · WorkManager · OkHttp · FCM（可选） |
+| 客户端 | Kotlin Multiplatform · Compose Multiplatform · Room 3（KMP）· Ktor · WorkManager · FCM（可选） |
 | 服务端 | TypeScript · Cloudflare Workers · D1 · Cron Triggers · Email Routing / Email Sending（可选） |
-| 测试 | JUnit · Robolectric · Bun Test |
+| 测试 | kotlin.test · JUnit · Robolectric · Bun Test |
 
 ## 部署 Worker
 
