@@ -11,19 +11,15 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.wzc666.esimkeeper.MainActivity
 import io.github.wzc666.esimkeeper.R
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * 通知栏投递：服务端 cron 与 TG 同批生成，App 轮询后原样落地。
  * 每卡一个固定 tag → 同日多次提醒只更新，不堆叠。
  */
-@Singleton
-class AppNotifier @Inject constructor(
-    @ApplicationContext private val ctx: Context,
+class AppNotifier(
+    private val ctx: Context,
 ) {
     companion object {
         const val CHANNEL_ID = "reminders"

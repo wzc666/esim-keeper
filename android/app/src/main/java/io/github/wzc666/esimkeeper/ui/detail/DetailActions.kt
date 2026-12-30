@@ -38,9 +38,9 @@ object DetailActions {
     fun secondaryDueText(evaluation: CardEvaluation, primary: RuleStatus?): String? {
         val secondary = secondaryDue(evaluation, primary) ?: return null
         val reason = primaryReason(primary)
-        val earlier = primary?.daysLeft != null &&
-            secondary.daysLeft != null &&
-            secondary.daysLeft < primary.daysLeft
+        val primaryDays = primary?.daysLeft
+        val secondaryDays = secondary.daysLeft
+        val earlier = primaryDays != null && secondaryDays != null && secondaryDays < primaryDays
         if (reason == null && !earlier) return null
         val due = secondary.dueEpochDay ?: return null
         val phrase = duePhrase(secondary.daysLeft) ?: return null
@@ -48,16 +48,19 @@ object DetailActions {
     }
 
     /** 详情页规则卡到期行：到期日 + 到期文案（复用 [duePhrase]） */
-    fun ruleDueLine(st: RuleStatus): String = when {
+    fun ruleDueLine(st: RuleStatus): String {
+        val daysLeft = st.daysLeft
+        return when {
         st.completed -> "已完成"
-        st.daysLeft != null -> {
-            val phrase = duePhrase(st.daysLeft) ?: "—"
+        daysLeft != null -> {
+            val phrase = duePhrase(daysLeft) ?: "—"
             if (st.dueEpochDay != null) "到期 ${Labels.formatEpochDay(st.dueEpochDay)} · $phrase" else phrase
         }
         st.rule.type == RuleType.BALANCE_MIN ->
             if (st.risk == Risk.RED) "余额低于下限" else "余额正常"
         st.risk == Risk.GRAY -> "待补录"
         else -> "—"
+        }
     }
 
     /** 到期文案：剩 N 天 / 今日到期 / 已逾期 N 天 */

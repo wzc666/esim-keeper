@@ -5,8 +5,7 @@ import io.github.wzc666.esimkeeper.domain.ExpenseCategory
 import io.github.wzc666.esimkeeper.domain.ExpensePeriod
 import io.github.wzc666.esimkeeper.domain.Risk
 import io.github.wzc666.esimkeeper.domain.RuleType
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import kotlinx.datetime.LocalDate
 
 /** N6 临时中文标签；N9 统一进 strings.xml */
 object Labels {
@@ -54,12 +53,10 @@ object Labels {
         ExpensePeriod.ALL -> "全部"
     }
 
-    private val FMT = DateTimeFormatter.ISO_LOCAL_DATE
-
     fun parseEpochDay(text: String): Long? = runCatching {
-        LocalDate.parse(text.trim(), FMT).toEpochDay()
+        LocalDate.parse(text.trim()).toEpochDays().toLong()
     }.getOrNull()
 
     fun formatEpochDay(day: Long?): String =
-        day?.let { LocalDate.ofEpochDay(it).format(FMT) } ?: "—"
+        day?.let { LocalDate.fromEpochDays(it.toInt()).toString() } ?: "—"
 }

@@ -8,10 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
+import io.github.wzc666.esimkeeper.EsimApp
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
@@ -22,11 +19,11 @@ class SyncUploadWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val entry = EntryPointAccessors.fromApplication(applicationContext, SyncUploadEntryPoint::class.java)
-        val prefs = entry.syncPrefs()
+        val container = (applicationContext as EsimApp).container
+        val prefs = container.prefs
         if (!prefs.config().ready) return Result.success()
         return try {
-            entry.syncRepository().sync()
+            container.syncRepository.sync()
             Result.success()
         } catch (e: CancellationException) {
             throw e
@@ -57,11 +54,4 @@ class SyncUploadWorker(
                 .enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.REPLACE, request)
         }
     }
-}
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface SyncUploadEntryPoint {
-    fun syncPrefs(): SyncPrefs
-    fun syncRepository(): SyncRepository
 }

@@ -9,11 +9,7 @@ import io.github.wzc666.esimkeeper.domain.ExpenseCategory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
-
-@Singleton
-class RoomExpenseRepository @Inject constructor(
+class RoomExpenseRepository(
     private val db: EsimDatabase,
     private val syncTrigger: io.github.wzc666.esimkeeper.data.sync.SyncTrigger = io.github.wzc666.esimkeeper.data.sync.NoopSyncTrigger,
 ) : ExpenseRepository {

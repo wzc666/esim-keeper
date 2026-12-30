@@ -34,9 +34,7 @@ import io.github.wzc666.esimkeeper.data.notify.AppNotificationWorker
 import io.github.wzc666.esimkeeper.data.notify.AppNotifier
 import io.github.wzc666.esimkeeper.data.notify.PushAvailability
 import io.github.wzc666.esimkeeper.data.notify.PushTokenWorker
-import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 import io.github.wzc666.esimkeeper.domain.ExpensePeriod
 import io.github.wzc666.esimkeeper.ui.archive.ArchivedScreen
 import io.github.wzc666.esimkeeper.ui.brand.BrandSplash
@@ -66,7 +64,6 @@ private sealed interface Screen {
     ) : Screen
 }
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     /** 通知点击直达卡详情；消费后清空，旋转/返回不重复跳转 */
@@ -75,8 +72,8 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    @Inject
-    lateinit var notifier: AppNotifier
+    private val notifier: AppNotifier
+        get() = (application as EsimApp).container.notifier
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

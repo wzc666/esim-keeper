@@ -2,7 +2,6 @@ package io.github.wzc666.esimkeeper.ui.expenses
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.ExpenseRepository
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.ExpenseEntity
@@ -12,10 +11,8 @@ import io.github.wzc666.esimkeeper.domain.ExpenseStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
-import javax.inject.Inject
-
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
 sealed interface ExpenseCardFilter {
     data object All : ExpenseCardFilter
     data object Unbound : ExpenseCardFilter
@@ -32,8 +29,7 @@ data class ExpensesUi(
     val loaded: Boolean = false,
 )
 
-@HiltViewModel
-class ExpensesViewModel @Inject constructor(
+class ExpensesViewModel(
     private val repo: ExpenseRepository,
 ) : ViewModel() {
 
@@ -116,8 +112,8 @@ class ExpensesViewModel @Inject constructor(
 
     private fun recompute() {
         val s = _ui.value
-        val now = Instant.now()
-        val zone = ZoneId.systemDefault()
+        val now = Clock.System.now()
+        val zone = TimeZone.currentSystemDefault()
         val scoped = when (val filter = s.cardFilter) {
             ExpenseCardFilter.All -> s.all
             ExpenseCardFilter.Unbound -> s.all.filter { it.cardId == null }

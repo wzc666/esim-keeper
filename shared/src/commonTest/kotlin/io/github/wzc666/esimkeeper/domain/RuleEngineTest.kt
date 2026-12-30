@@ -1,15 +1,15 @@
 package io.github.wzc666.esimkeeper.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
 
 class RuleEngineTest {
 
-    private val today: Long = LocalDate.parse("2026-11-21").toEpochDay()
+    private val today: Long = LocalDate.parse("2026-11-21").toEpochDays().toLong()
     private fun daysFromToday(d: Long) = today + d
 
     // ---------- ACTIVITY ----------

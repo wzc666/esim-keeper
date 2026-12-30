@@ -42,9 +42,13 @@ import io.github.wzc666.esimkeeper.ui.common.Labels
 import io.github.wzc666.esimkeeper.ui.common.Money
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
 import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 internal fun cardLabel(c: CardEntity): String =
     c.name + if (c.status == CardStatus.ARCHIVED.name) "（已归档）" else ""
@@ -79,8 +83,9 @@ fun ExpenseDialog(
     var date by remember(initial?.id) {
         mutableStateOf(
             initial?.let {
-                Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate().toString()
-            } ?: LocalDate.now().toString()
+                Instant.fromEpochMilliseconds(it.occurredAt)
+                    .toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+            } ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
         )
     }
     var note by remember(initial?.id) { mutableStateOf(initial?.note.orEmpty()) }
@@ -216,11 +221,10 @@ fun ExpenseDialog(
                     else -> null
                 }
                 if (error != null) return@Button
-                val occurredAt = LocalDate.ofEpochDay(day!!)
+                val occurredAt = LocalDate.fromEpochDays(day!!.toInt())
                     .atTime(12, 0)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
+                    .toInstant(TimeZone.currentSystemDefault())
+                    .toEpochMilliseconds()
                 onSave(initial?.id, cardId, category, amt!!, code!!, occurredAt, note.trim())
                 },
                 shape = RoundedCornerShape(14.dp),

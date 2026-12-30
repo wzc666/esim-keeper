@@ -18,3 +18,15 @@ worker/wrangler.production.toml
 *.jks
 *.jks.b64
 *.keystore
+
+# Gradle / Kotlin / Android 本地产物
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+/captures
+.externalNativeBuild
+.cxx

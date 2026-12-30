@@ -2,14 +2,11 @@ package io.github.wzc666.esimkeeper.ui.entry
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.CardRepository
 import io.github.wzc666.esimkeeper.data.db.RuleEntity
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.ui.common.Labels
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-
 /** SIM 实况一键建档的预填（入口 A） */
 data class EntryPrefill(
     val carrier: String?,
@@ -20,8 +17,7 @@ data class EntryPrefill(
     val carrierName: String?,
 )
 
-@HiltViewModel
-class EntryViewModel @Inject constructor(
+class EntryViewModel(
     private val repo: CardRepository,
 ) : ViewModel() {
 

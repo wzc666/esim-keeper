@@ -36,7 +36,7 @@ import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
 import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
-import java.time.Instant
+import kotlinx.datetime.Clock
 
 /**
  * 充值/更新余额。`allowBalanceOnly=true` 时只填余额也能保存（BALANCE_MIN 用）。
@@ -55,7 +55,7 @@ fun RechargeDialog(
     var expiry by remember { mutableStateOf("") }
     var balance by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf(Currencies.normalize(initialCurrency) ?: "CNY") }
-    val today = remember { TimeMath.todayEpochDay(Instant.now(), RegionTable.zoneOfIso(card.regionIso)) }
+    val today = remember { TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(card.regionIso)) }
     val preview = RechargeMath.newExpiry(
         amount = amount.toDoubleOrNull(),
         tiers = tiers,

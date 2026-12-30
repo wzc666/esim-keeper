@@ -2,7 +2,6 @@ package io.github.wzc666.esimkeeper.ui.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.CardRepository
 import io.github.wzc666.esimkeeper.data.CheckinRepository
 import io.github.wzc666.esimkeeper.data.DeviceSimReader
@@ -18,12 +17,11 @@ import io.github.wzc666.esimkeeper.ui.common.Labels
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.LocalDate
-import javax.inject.Inject
-
-@HiltViewModel
-class DashboardViewModel @Inject constructor(
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
+class DashboardViewModel(
     private val repo: CardRepository,
     private val checkins: CheckinRepository,
     private val expenses: ExpenseRepository,
@@ -63,9 +61,9 @@ class DashboardViewModel @Inject constructor(
             val occurredAt = dateText.takeIf { it.isNotBlank() }
                 ?.let { Labels.parseEpochDay(it) }
                 ?.let { day ->
-                    LocalDate.ofEpochDay(day)
-                        .atStartOfDay(RegionTable.zoneOfIso(card?.regionIso))
-                        .toInstant().toEpochMilli()
+                    LocalDate.fromEpochDays(day.toInt())
+                        .atStartOfDayIn(RegionTable.zoneOfIso(card?.regionIso))
+                        .toEpochMilliseconds()
                 }
             val ok = runCatching {
                 checkins.activityCheckin(cardId, ruleId.takeIf { it.isNotBlank() }, occurredAt = occurredAt)
@@ -98,7 +96,7 @@ class DashboardViewModel @Inject constructor(
                 onDone(false)
                 return@launch
             }
-            val today = TimeMath.todayEpochDay(Instant.now(), RegionTable.zoneOfIso(card.regionIso))
+            val today = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(card.regionIso))
             val tiers = inputs.rulesByCard[cardId]
                 ?.firstOrNull { it.type == RuleType.RECHARGE }
                 ?.tiers.orEmpty()
@@ -141,7 +139,7 @@ class DashboardViewModel @Inject constructor(
     private suspend fun load() {
         val inputs = repo.dashboardInputs()
         val ui = DashboardComposer.compose(
-            now = Instant.now(),
+            now = Clock.System.now(),
             cards = inputs.cards,
             rulesByCard = inputs.rulesByCard,
             states = inputs.states,

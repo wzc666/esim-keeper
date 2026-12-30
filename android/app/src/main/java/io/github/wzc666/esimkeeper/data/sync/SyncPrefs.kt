@@ -2,14 +2,9 @@ package io.github.wzc666.esimkeeper.data.sync
 
 import android.content.Context
 import android.content.SharedPreferences
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
-
 /** 同步配置持久化（单用户：Token + 地址） */
-@Singleton
-class SyncPrefs @Inject constructor(
-    @ApplicationContext private val ctx: Context,
+class SyncPrefs(
+    private val ctx: Context,
 ) {
     companion object {
         private const val FILE = "sync"

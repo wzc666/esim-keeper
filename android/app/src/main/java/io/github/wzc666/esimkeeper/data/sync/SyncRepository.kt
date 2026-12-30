@@ -16,8 +16,6 @@ import java.io.IOException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import javax.inject.Inject
-import javax.inject.Singleton
 
 data class SyncResult(val pushed: Int, val applied: Int)
 
@@ -26,8 +24,7 @@ data class SyncResult(val pushed: Int, val applied: Int)
  * 全量 pull → SyncEngine 对账 → 远端新者条件落库（幂等）→ 本地新者分批上行。
  * 数据量级小（单用户），全量对账最稳；水位仅用于记录，不裁剪。
  */
-@Singleton
-class SyncRepository @Inject constructor(
+class SyncRepository(
     private val db: EsimDatabase,
     private val client: SyncClient,
     private val prefs: SyncPrefs,

@@ -17,16 +17,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import javax.inject.Inject
-import javax.inject.Singleton
-
 /**
  * 备份仓库（N18）：五表全量 ⇄ 单条口令加密文本。
  * 格式与 /push 载荷同构（{v, records}），时间戳原样保留，恢复后 LWW 与云端自然对账。
  * v2 起包含 expenses；导入 v1 旧备份时保留本地费用，避免抹掉新数据。
  */
-@Singleton
-class BackupRepository @Inject constructor(
+class BackupRepository(
     private val db: EsimDatabase,
     private val cloud: BackupCloud,
 ) {

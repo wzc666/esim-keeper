@@ -10,8 +10,9 @@ import io.github.wzc666.esimkeeper.domain.StartBasis
 import io.github.wzc666.esimkeeper.domain.Tier
 import io.github.wzc666.esimkeeper.domain.Tolerance
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** 分档表列编码："20.0=30;33.0=60"（无聊可读，避免引序列化插件） */
 object TiersCodec {
@@ -91,10 +92,10 @@ fun RuleEntity.toDomain(): Rule = Rule(
  * 纯查询逻辑，Robolectric 可测。
  */
 suspend fun EsimDatabase.stateFor(card: CardEntity): CardState {
-    val zone: ZoneId = RegionTable.zoneOfIso(card.regionIso)
+    val zone: TimeZone = RegionTable.zoneOfIso(card.regionIso)
     val lastMs = checkinDao().latestActivityAt(card.id)
     val lastActivityDay = lastMs?.let {
-        Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay()
+        Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date.toEpochDays().toLong()
     }
     val balance = checkinDao().latestBalanceCheckin(card.id)?.newBalance
     val activateRules = ruleDao().byCard(card.id)

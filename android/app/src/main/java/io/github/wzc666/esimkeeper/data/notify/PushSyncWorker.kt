@@ -8,7 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dagger.hilt.android.EntryPointAccessors
+import io.github.wzc666.esimkeeper.EsimApp
 
 /** 收到 FCM 后补一次同步，保证通知点击的卡片已在本地（随后被 WorkManager 回收） */
 class PushSyncWorker(
@@ -17,10 +17,7 @@ class PushSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = try {
-        EntryPointAccessors
-            .fromApplication(applicationContext, NotifyEntryPoint::class.java)
-            .sync()
-            .sync()
+        (applicationContext as EsimApp).container.syncRepository.sync()
         Result.success()
     } catch (_: Exception) {
         if (runAttemptCount < 2) Result.retry() else Result.success()

@@ -53,7 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.entryViewModel
 import io.github.wzc666.esimkeeper.domain.CardKind
 import io.github.wzc666.esimkeeper.domain.CarrierPresets
 import io.github.wzc666.esimkeeper.domain.RuleType
@@ -62,9 +62,12 @@ import io.github.wzc666.esimkeeper.domain.Tolerance
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.ui.common.Labels
 import io.github.wzc666.esimkeeper.ui.theme.CockpitColors
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -72,7 +75,7 @@ fun EntryScreen(
     onDone: () -> Unit,
     onBack: () -> Unit,
     prefill: EntryPrefill? = null,
-    vm: EntryViewModel = viewModel(),
+    vm: EntryViewModel = entryViewModel(),
 ) {
     var name by remember { mutableStateOf(prefill?.carrierName.orEmpty()) }
     var cardKind by remember { mutableStateOf(CardKind.ESIM) }
@@ -272,7 +275,7 @@ fun EntryScreen(
                 ruleDialog = null
             },
             onDismiss = { ruleDialog = null },
-            todayEpochDay = TimeMath.todayEpochDay(Instant.now(), RegionTable.zoneOfIso(regionIso)),
+            todayEpochDay = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(regionIso)),
         )
     }
 }
@@ -307,14 +310,14 @@ fun DatePickerField(
     if (open) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = Labels.parseEpochDay(value)
-                ?.let { LocalDate.ofEpochDay(it).atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli() },
+                ?.let { LocalDate.fromEpochDays(it.toInt()).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() },
         )
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { ms ->
-                        val day = Instant.ofEpochMilli(ms).atZone(ZoneId.of("UTC")).toLocalDate()
+                        val day = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
                         onPicked(day.toString())
                     }
                     open = false

@@ -4,17 +4,19 @@ import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.ExpenseEntity
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 
 class ExpenseStatsTest {
 
     private val now = Instant.parse("2026-11-22T08:00:00Z")
-    private val zone = ZoneOffset.UTC
+    private val zone = TimeZone.UTC
 
     private fun at(day: String): Long =
-        LocalDate.parse(day).atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        LocalDate.parse(day).atTime(12, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
 
     private fun expense(
         id: String,

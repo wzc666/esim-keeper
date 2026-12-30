@@ -13,13 +13,11 @@ import io.github.wzc666.esimkeeper.data.toDomain
 import io.github.wzc666.esimkeeper.domain.BindingStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
-
-@Singleton
-class RoomCardRepository @Inject constructor(
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+class RoomCardRepository(
     private val db: EsimDatabase,
     private val deviceIds: DeviceIdProvider,
     private val syncTrigger: io.github.wzc666.esimkeeper.data.sync.SyncTrigger = io.github.wzc666.esimkeeper.data.sync.NoopSyncTrigger,
@@ -155,7 +153,7 @@ class RoomCardRepository @Inject constructor(
     override suspend fun seedDemoIfEmpty() = withContext(Dispatchers.IO) {
         if (db.cardDao().listForDashboard().isNotEmpty()) return@withContext
         val t = System.currentTimeMillis()
-        val today = LocalDate.now().toEpochDay()
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays().toLong()
 
         fun card(id: String, name: String, region: String, tolerance: String) = CardEntity(
             id = id, name = name, regionIso = region, tolerance = tolerance,

@@ -5,12 +5,9 @@ import io.github.wzc666.esimkeeper.data.sync.SyncClient
 import io.github.wzc666.esimkeeper.data.sync.SyncPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** FCM token 上报（服务端 cron 直接推送；轮询仍保留为兜底） */
-@Singleton
-class PushTokenRegistrar @Inject constructor(
+class PushTokenRegistrar(
     private val client: SyncClient,
     private val prefs: SyncPrefs,
     private val deviceIds: DeviceIdProvider,

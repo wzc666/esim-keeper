@@ -55,8 +55,10 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -80,7 +82,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.detailViewModel
 import io.github.wzc666.esimkeeper.data.CardDetail
 import io.github.wzc666.esimkeeper.data.db.BindingEntity
 import io.github.wzc666.esimkeeper.data.db.CardStatus
@@ -118,7 +120,7 @@ fun DetailScreen(
     onBack: () -> Unit,
     onArchived: () -> Unit,
     onOpenExpenses: (String, Boolean, ExpensePeriod) -> Unit,
-    vm: DetailViewModel = viewModel(),
+    vm: DetailViewModel = detailViewModel(),
 ) {
     val detail by vm.detail.collectAsState()
     val missing by vm.missing.collectAsState()
@@ -633,7 +635,7 @@ fun DetailScreen(
             },
             onDismiss = { addRuleDialog = false },
             todayEpochDay = TimeMath.todayEpochDay(
-                Instant.now(),
+                Clock.System.now(),
                 RegionTable.zoneOfIso(detail?.card?.regionIso),
             ),
         )
@@ -656,7 +658,7 @@ fun DetailScreen(
             onDismiss = { editRuleDialog = null },
             isEdit = true,
             todayEpochDay = TimeMath.todayEpochDay(
-                Instant.now(),
+                Clock.System.now(),
                 RegionTable.zoneOfIso(detail?.card?.regionIso),
             ),
             onDelete = {
@@ -1250,7 +1252,7 @@ private fun DraftAttachDialog(
 }
 
 private fun expenseDate(millis: Long): String = Labels.formatEpochDay(
-    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay(),
+    Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays().toLong(),
 )
 
 private fun bindingStatusLabel(status: String): String = when (status) {

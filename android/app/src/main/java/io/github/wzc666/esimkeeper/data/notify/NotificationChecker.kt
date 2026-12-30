@@ -2,23 +2,19 @@ package io.github.wzc666.esimkeeper.data.notify
 
 import android.content.Context
 import com.google.firebase.messaging.FirebaseMessaging
-import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.wzc666.esimkeeper.data.sync.SyncClient
 import io.github.wzc666.esimkeeper.data.sync.SyncPrefs
 import io.github.wzc666.esimkeeper.data.sync.SyncRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * 通知栏同步：每 2 小时只拉一条 /notifications 增量（FCM 实时，轮询兜底）；
  * 全量同步降为「每 12 小时」或「真有新通知时」执行一次（保证深链卡片已在本地）。
  * 首次只建立水位基线，不补发历史。
  */
-@Singleton
-class NotificationChecker @Inject constructor(
-    @ApplicationContext private val ctx: Context,
+class NotificationChecker(
+    private val ctx: Context,
     private val sync: SyncRepository,
     private val client: SyncClient,
     private val prefs: SyncPrefs,

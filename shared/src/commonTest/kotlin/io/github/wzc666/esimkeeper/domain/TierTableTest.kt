@@ -1,8 +1,8 @@
 package io.github.wzc666.esimkeeper.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** SoSIM 官方充值分档表，含边界档位与不足最低档的失败样本。 */
 class TierTableTest {

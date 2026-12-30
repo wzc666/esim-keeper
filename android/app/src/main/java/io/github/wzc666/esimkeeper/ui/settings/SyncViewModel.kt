@@ -2,15 +2,11 @@ package io.github.wzc666.esimkeeper.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.sync.SyncConfig
 import io.github.wzc666.esimkeeper.data.sync.SyncPrefs
 import io.github.wzc666.esimkeeper.data.sync.SyncRepository
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-
-@HiltViewModel
-class SettingsViewModel @Inject constructor(
+class SettingsViewModel(
     private val prefs: SyncPrefs,
 ) : ViewModel() {
     fun baseUrl(): String = prefs.config().baseUrl
@@ -22,8 +18,7 @@ class SettingsViewModel @Inject constructor(
     }
 }
 
-@HiltViewModel
-class SyncViewModel @Inject constructor(
+class SyncViewModel(
     private val repo: SyncRepository,
     private val prefs: SyncPrefs,
 ) : ViewModel() {

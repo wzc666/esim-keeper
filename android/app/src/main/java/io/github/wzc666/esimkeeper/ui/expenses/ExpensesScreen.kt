@@ -62,7 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.expensesViewModel
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.CardStatus
 import io.github.wzc666.esimkeeper.data.db.ExpenseEntity
@@ -75,9 +75,9 @@ import io.github.wzc666.esimkeeper.ui.common.Labels
 import io.github.wzc666.esimkeeper.ui.common.Money
 import io.github.wzc666.esimkeeper.ui.entry.DatePickerField
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 private sealed interface ExpenseDialogState {
     data object New : ExpenseDialogState
@@ -91,7 +91,7 @@ fun ExpensesScreen(
     initialPeriod: ExpensePeriod,
     startAdd: Boolean,
     onBack: () -> Unit,
-    vm: ExpensesViewModel = viewModel(),
+    vm: ExpensesViewModel = expensesViewModel(),
 ) {
     val ui by vm.ui.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -467,5 +467,5 @@ private fun ExpenseRow(expense: ExpenseEntity, cardName: String, onClick: () -> 
 
 private fun dateText(millis: Long): String =
     Labels.formatEpochDay(
-        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay(),
+        Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays().toLong(),
     )

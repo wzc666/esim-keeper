@@ -20,4 +20,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "esimkeeper"
-include(":app")
+include(":shared")
+include(":android:app")

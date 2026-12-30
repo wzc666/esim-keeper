@@ -2,7 +2,6 @@ package io.github.wzc666.esimkeeper.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.backup.BackupCodec
 import io.github.wzc666.esimkeeper.data.backup.BackupImportException
 import io.github.wzc666.esimkeeper.data.backup.BackupImportMode
@@ -12,11 +11,8 @@ import io.github.wzc666.esimkeeper.data.backup.BackupRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-
 /** 备份导出/导入（N18）：口令加密文本，SAF 落盘由 UI 层负责 */
-@HiltViewModel
-class BackupViewModel @Inject constructor(
+class BackupViewModel(
     private val repo: BackupRepository,
 ) : ViewModel() {
 

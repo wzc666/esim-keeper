@@ -77,7 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.dashboardViewModel
 import io.github.wzc666.esimkeeper.data.db.CardStatus
 import io.github.wzc666.esimkeeper.domain.ExpenseCategory
 import io.github.wzc666.esimkeeper.domain.Risk
@@ -101,7 +101,7 @@ fun DashboardScreen(
     onOpenSim: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenExpenses: () -> Unit,
-    vm: DashboardViewModel = viewModel(),
+    vm: DashboardViewModel = dashboardViewModel(),
 ) {
     val ui by vm.ui.collectAsState()
     val refreshing by vm.refreshing.collectAsState()

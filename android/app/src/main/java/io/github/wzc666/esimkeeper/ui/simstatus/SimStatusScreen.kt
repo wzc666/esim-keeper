@@ -30,7 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.simStatusViewModel
 import io.github.wzc666.esimkeeper.ui.common.SystemSettings
 
 /**
@@ -42,7 +42,7 @@ import io.github.wzc666.esimkeeper.ui.common.SystemSettings
 fun SimStatusScreen(
     onBack: () -> Unit,
     onQuickAdd: (io.github.wzc666.esimkeeper.data.DeviceSim) -> Unit,
-    vm: SimStatusViewModel = viewModel(),
+    vm: SimStatusViewModel = simStatusViewModel(),
 ) {
     val ui by vm.ui.collectAsState()
     val ctx = LocalContext.current

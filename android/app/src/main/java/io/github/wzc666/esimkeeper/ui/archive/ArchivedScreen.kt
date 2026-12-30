@@ -30,17 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.archivedViewModel
 import io.github.wzc666.esimkeeper.data.db.CardEntity
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** 已归档号码：销号后保留历史，可恢复回看板。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArchivedScreen(
     onBack: () -> Unit,
-    vm: ArchivedViewModel = viewModel(),
+    vm: ArchivedViewModel = archivedViewModel(),
 ) {
     val cards by vm.cards.collectAsState()
     LaunchedEffect(Unit) { vm.load() }
@@ -111,4 +112,4 @@ private fun ArchivedRow(card: CardEntity, onRestore: () -> Unit) {
 }
 
 private fun formatArchivedAt(ms: Long?): String =
-    ms?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toString() } ?: "—"
+    ms?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString() } ?: "—"

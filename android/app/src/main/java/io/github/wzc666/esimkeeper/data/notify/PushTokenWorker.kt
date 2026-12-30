@@ -9,7 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import dagger.hilt.android.EntryPointAccessors
+import io.github.wzc666.esimkeeper.EsimApp
 
 /** FCM token 变化/启动时上报（一次性的，进程被杀也不会丢） */
 class PushTokenWorker(
@@ -20,10 +20,7 @@ class PushTokenWorker(
     override suspend fun doWork(): Result {
         val token = inputData.getString(KEY_TOKEN) ?: return Result.success()
         return try {
-            EntryPointAccessors
-                .fromApplication(applicationContext, NotifyEntryPoint::class.java)
-                .registrar()
-                .register(token)
+            (applicationContext as EsimApp).container.pushTokenRegistrar.register(token)
             Result.success()
         } catch (_: Exception) {
             if (runAttemptCount < 3) Result.retry() else Result.success()

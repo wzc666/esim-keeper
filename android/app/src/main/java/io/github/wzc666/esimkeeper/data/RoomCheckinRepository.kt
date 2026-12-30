@@ -13,13 +13,10 @@ import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
-
-@Singleton
-class RoomCheckinRepository @Inject constructor(
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+class RoomCheckinRepository(
     private val db: EsimDatabase,
     private val syncTrigger: io.github.wzc666.esimkeeper.data.sync.SyncTrigger = io.github.wzc666.esimkeeper.data.sync.NoopSyncTrigger,
 ) : CheckinRepository {
@@ -29,7 +26,7 @@ class RoomCheckinRepository @Inject constructor(
         val ruleEntities = db.ruleDao().byCard(cardId)
         val rules = ruleEntities.map { it.toDomain() }
         val state = db.stateFor(card)
-        val now = Instant.now()
+        val now = Clock.System.now()
         val today = TimeMath.todayEpochDay(now, RegionTable.zoneOfIso(card.regionIso))
         val evaluation = RuleEngine.evaluate(rules, state, today)
         CardDetail(
@@ -141,7 +138,7 @@ class RoomCheckinRepository @Inject constructor(
     private suspend fun updateZeroBalanceSince(cardId: String, now: Long, balance: Double?) {
         val card = db.cardDao().getById(cardId) ?: return
         val zone = RegionTable.zoneOfIso(card.regionIso)
-        val today = TimeMath.todayEpochDay(Instant.ofEpochMilli(now), zone)
+        val today = TimeMath.todayEpochDay(Instant.fromEpochMilliseconds(now), zone)
         val zeroSince = if ((balance ?: 1.0) <= 0.0) today else null
         db.cardDao().upsert(card.copy(zeroBalanceSinceEpochDay = zeroSince, updatedAt = now))
     }

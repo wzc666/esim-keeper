@@ -2,9 +2,13 @@ package io.github.wzc666.esimkeeper.domain
 
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.ExpenseEntity
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
 
 enum class ExpenseCategory { PURCHASE, RECHARGE, MONTHLY, DATA, OTHER }
 
@@ -33,16 +37,17 @@ object ExpenseStats {
         expenses: List<ExpenseEntity>,
         period: ExpensePeriod,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ): List<ExpenseEntity> {
-        val firstOfMonth = LocalDate.ofInstant(now, zone).withDayOfMonth(1)
+        val date = now.toLocalDateTime(zone).date
+        val firstOfMonth = LocalDate(date.year, date.monthNumber, 1)
         val start: LocalDate? = when (period) {
             ExpensePeriod.THIS_MONTH -> firstOfMonth
-            ExpensePeriod.LAST_3_MONTHS -> firstOfMonth.minusMonths(2)
-            ExpensePeriod.LAST_12_MONTHS -> firstOfMonth.minusMonths(11)
+            ExpensePeriod.LAST_3_MONTHS -> firstOfMonth.minus(2, DateTimeUnit.MONTH)
+            ExpensePeriod.LAST_12_MONTHS -> firstOfMonth.minus(11, DateTimeUnit.MONTH)
             ExpensePeriod.ALL -> null
         }
-        val startMs = start?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
+        val startMs = start?.atStartOfDayIn(zone)?.toEpochMilliseconds()
         return expenses.filter { e ->
             e.deletedAt == null && (startMs == null || e.occurredAt >= startMs)
         }
@@ -61,7 +66,7 @@ object ExpenseStats {
         cardsById: Map<String, CardEntity>,
         period: ExpensePeriod,
         now: Instant,
-        zone: ZoneId,
+        zone: TimeZone,
     ): ExpenseSummary {
         val filtered = inPeriod(expenses, period, now, zone)
 

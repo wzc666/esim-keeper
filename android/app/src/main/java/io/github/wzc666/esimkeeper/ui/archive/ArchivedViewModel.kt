@@ -2,16 +2,12 @@ package io.github.wzc666.esimkeeper.ui.archive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.CardRepository
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-
-@HiltViewModel
-class ArchivedViewModel @Inject constructor(
+class ArchivedViewModel(
     private val repo: CardRepository,
 ) : ViewModel() {
 

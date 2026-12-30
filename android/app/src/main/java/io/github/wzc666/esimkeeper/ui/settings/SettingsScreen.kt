@@ -51,7 +51,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.wzc666.esimkeeper.ui.syncViewModel
+import io.github.wzc666.esimkeeper.ui.backupViewModel
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import io.github.wzc666.esimkeeper.data.backup.BackupCodec
@@ -59,10 +60,10 @@ import io.github.wzc666.esimkeeper.data.backup.BackupImportMode
 import io.github.wzc666.esimkeeper.data.backup.BackupImportPreview
 import io.github.wzc666.esimkeeper.data.notify.AppNotifier
 import io.github.wzc666.esimkeeper.ui.common.SectionTitle
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** 设置页：提醒 + 云同步（M2 已实现）+ 备份导出（M3 占位） */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,8 +71,8 @@ import java.time.format.DateTimeFormatter
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenArchived: () -> Unit,
-    syncVm: SyncViewModel = viewModel(),
-    backupVm: BackupViewModel = viewModel(),
+    syncVm: SyncViewModel = syncViewModel(),
+    backupVm: BackupViewModel = backupViewModel(),
 ) {
     val ctx = LocalContext.current
     var notifOn by remember { mutableStateOf(AppNotifier.enabled(ctx)) }
@@ -522,10 +523,13 @@ private fun formatSyncStatus(raw: String): String {
     if (raw.isBlank()) return raw
     return SYNC_ISO.replace(raw) { m ->
         runCatching {
-            val local = Instant.parse(m.value).atZone(ZoneId.systemDefault())
-            val clock = local.format(DateTimeFormatter.ofPattern("HH:mm"))
-            if (local.toLocalDate() == LocalDate.now()) "今天 $clock"
-            else local.format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
+            val local = Instant.parse(m.value).toLocalDateTime(TimeZone.currentSystemDefault())
+            val clock = "${pad2(local.hour)}:${pad2(local.minute)}"
+            val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+            if (local.date == today) "今天 $clock"
+            else "${pad2(local.monthNumber)}-${pad2(local.dayOfMonth)} $clock"
         }.getOrDefault(m.value)
     }
 }
+
+private fun pad2(n: Int): String = n.toString().padStart(2, '0')

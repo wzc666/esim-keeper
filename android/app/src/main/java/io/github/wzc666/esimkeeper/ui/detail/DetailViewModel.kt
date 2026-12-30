@@ -2,7 +2,6 @@ package io.github.wzc666.esimkeeper.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.CardDetail
 import io.github.wzc666.esimkeeper.data.CardRepository
 import io.github.wzc666.esimkeeper.data.CheckinRepository
@@ -22,11 +21,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.Instant
-import javax.inject.Inject
-
-@HiltViewModel
-class DetailViewModel @Inject constructor(
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.atStartOfDayIn
+class DetailViewModel(
     private val checkins: CheckinRepository,
     private val cards: CardRepository,
     private val expenses: ExpenseRepository,
@@ -138,9 +136,9 @@ class DetailViewModel @Inject constructor(
                 ?.let { Labels.parseEpochDay(it) }
                 ?.let { day ->
                     _detail.value?.card?.let { c ->
-                        java.time.LocalDate.ofEpochDay(day)
-                            .atStartOfDay(RegionTable.zoneOfIso(c.regionIso))
-                            .toInstant().toEpochMilli()
+                        kotlinx.datetime.LocalDate.fromEpochDays(day.toInt())
+                            .atStartOfDayIn(RegionTable.zoneOfIso(c.regionIso))
+                            .toEpochMilliseconds()
                     }
                 }
             checkins.activityCheckin(cardId, targetRuleId, occurredAt = occurredAt)
@@ -214,7 +212,7 @@ class DetailViewModel @Inject constructor(
             onDone(false)
             return
         }
-        val today = TimeMath.todayEpochDay(Instant.now(), RegionTable.zoneOfIso(d.card.regionIso))
+        val today = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(d.card.regionIso))
         val manual = Labels.parseEpochDay(manualExpiryText.orEmpty())
         val tiers = d.rules.firstOrNull { it.type == RuleType.RECHARGE }?.tiers.orEmpty()
         val newExpiry = RechargeMath.newExpiry(amount, tiers, today, manual)
@@ -301,7 +299,7 @@ class DetailViewModel @Inject constructor(
         currency: String?,
         onDone: (Boolean) -> Unit,
     ) {
-        val today = TimeMath.todayEpochDay(Instant.now(), RegionTable.zoneOfIso(target.card.regionIso))
+        val today = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(target.card.regionIso))
         val manual = Labels.parseEpochDay(manualExpiryText.orEmpty())
         val newExpiry = RechargeMath.newExpiry(amount, target.rule?.tiers.orEmpty(), today, manual)
         if (newExpiry == null) {

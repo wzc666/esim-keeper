@@ -5,15 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class SubscriptionSimReader @Inject constructor(
-    @ApplicationContext private val ctx: Context,
+class SubscriptionSimReader(
+    private val ctx: Context,
 ) : DeviceSimReader {
 
     override suspend fun sims(): List<DeviceSim> = withContext(Dispatchers.IO) {

@@ -2,15 +2,12 @@ package io.github.wzc666.esimkeeper.ui.simstatus
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.wzc666.esimkeeper.data.CardRepository
 import io.github.wzc666.esimkeeper.data.DeviceSim
 import io.github.wzc666.esimkeeper.data.DeviceSimReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-
 data class SimRow(
     val sim: DeviceSim,
     /** 已关联的档案卡名；null = 未建档 */
@@ -25,8 +22,7 @@ data class SimStatusUi(
     val noPermission: Boolean,
 )
 
-@HiltViewModel
-class SimStatusViewModel @Inject constructor(
+class SimStatusViewModel(
     private val simReader: DeviceSimReader,
     private val cards: CardRepository,
 ) : ViewModel() {

@@ -1,8 +1,8 @@
 package io.github.wzc666.esimkeeper.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** 充值新到期日：分档自动算（自充值日重算）、手填优先。 */
 class RechargeMathTest {

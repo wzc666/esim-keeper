@@ -1,5 +1,7 @@
 package io.github.wzc666.esimkeeper.domain.parser
 
+import kotlinx.datetime.TimeZone
+
 /**
  * ICCID 前缀 → 地区映射（ITU/E.164 国家码口径：ICCID 第 3 位起 1-3 位）。
  * 表不全时返回 null，由用户手选地区——不猜。
@@ -29,8 +31,8 @@ object RegionTable {
     fun byIso(iso: String?): RegionInfo? = iso?.let { i -> table.values.firstOrNull { it.iso == i } }
 
     /** 到期判断用的运营商时区；未知地区回退设备时区 */
-    fun zoneOfIso(iso: String?): java.time.ZoneId =
-        byIso(iso)?.zoneId?.let { java.time.ZoneId.of(it) } ?: java.time.ZoneId.systemDefault()
+    fun zoneOfIso(iso: String?): TimeZone =
+        byIso(iso)?.zoneId?.let { TimeZone.of(it) } ?: TimeZone.currentSystemDefault()
 
     /** 长码优先的匹配长度顺序（IccidParser 用） */
     val supportedLengths: List<Int> = listOf(3, 2, 1)

@@ -13,7 +13,7 @@ import io.github.wzc666.esimkeeper.domain.RuleEngine
 import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.ui.common.TaskAction
-import java.time.Instant
+import kotlinx.datetime.Instant
 
 /** 设备实况徽章：档案为准，实况只是对照 */
 enum class SimBadge(val label: String) {

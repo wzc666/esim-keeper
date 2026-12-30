@@ -12,15 +12,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 
 /** DashboardComposer 纯函数单测。 */
 class DashboardComposerTest {
 
     private val now: Instant = Instant.parse("2026-11-21T16:30:00Z") // 香港已是 11-22 00:30
-    private val today: Long = LocalDate.parse("2026-11-22").toEpochDay() // HK 口径
+    private val today: Long = LocalDate.parse("2026-11-22").toEpochDays().toLong() // HK 口径
 
     private fun card(
         id: String,
@@ -486,7 +485,7 @@ class DashboardComposerTest {
     fun perCardTimeZone_hkCardJudgedByHkDay() {
         // 同一时刻：UTC 还是 11-21，HK 已是 11-22。
         // HK 卡到期日=11-21（epochDay），HK 口径剩余 0 → 今日到期；UTC 口径会误判剩 1 天。
-        val hkExpiry = LocalDate.parse("2026-11-21").toEpochDay()
+        val hkExpiry = LocalDate.parse("2026-11-21").toEpochDays().toLong()
         val ui = DashboardComposer.compose(
             now,
             listOf(card("hk")),
