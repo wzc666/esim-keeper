@@ -76,4 +76,9 @@ android {
             isIncludeAndroidResources = true
         }
     }
+    lint {
+        // AGP 8.7.3 的 lint 内置 Kotlin 分析器无法读取 Kotlin 2.2 元数据（release lintVital 会崩溃）；
+        // CI/发布流程只跑单测与构建，不依赖 release lint。
+        checkReleaseBuilds = false
+    }
 }

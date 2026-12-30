@@ -79,6 +79,10 @@ android {
             isIncludeAndroidResources = true
         }
     }
+    lint {
+        // 同 shared：跳过 release lintVital，避免 AGP 8.7.3 lint 与 Kotlin 2.2 的兼容性问题。
+        checkReleaseBuilds = false
+    }
 }
 
 dependencies {
