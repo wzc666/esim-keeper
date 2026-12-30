@@ -12,7 +12,7 @@ class AppNotificationWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = try {
-        (applicationContext as EsimApp).container.notificationChecker.poll()
+        (applicationContext as EsimApp).graph.notificationChecker.poll()
         Result.success()
     } catch (_: Exception) {
         // 网络/服务端抖动：有限重试，之后交给下个周期

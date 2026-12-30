@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 仅 debug 允许本机 Worker 的明文 HTTP（配合 adb reverse）；release 仍禁止明文 -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

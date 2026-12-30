@@ -7,11 +7,11 @@ import android.app.Application
  * 端内 WorkManager 轮询在 MainActivity 启动时登记（见 MainActivity.scheduleNotificationPolling）。
  */
 class EsimApp : Application() {
-    lateinit var container: AppContainer
+    lateinit var graph: AndroidAppGraph
         private set
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        graph = AndroidAppGraph(this)
     }
 }

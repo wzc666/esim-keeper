@@ -17,7 +17,7 @@ class PushSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = try {
-        (applicationContext as EsimApp).container.syncRepository.sync()
+        (applicationContext as EsimApp).graph.container.syncRepository.sync()
         Result.success()
     } catch (_: Exception) {
         if (runAttemptCount < 2) Result.retry() else Result.success()

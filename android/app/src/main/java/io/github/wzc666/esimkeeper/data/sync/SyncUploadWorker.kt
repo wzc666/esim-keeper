@@ -19,7 +19,7 @@ class SyncUploadWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val container = (applicationContext as EsimApp).container
+        val container = (applicationContext as EsimApp).graph.container
         val prefs = container.prefs
         if (!prefs.config().ready) return Result.success()
         return try {

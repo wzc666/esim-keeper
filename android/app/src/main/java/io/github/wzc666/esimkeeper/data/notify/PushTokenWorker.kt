@@ -20,7 +20,7 @@ class PushTokenWorker(
     override suspend fun doWork(): Result {
         val token = inputData.getString(KEY_TOKEN) ?: return Result.success()
         return try {
-            (applicationContext as EsimApp).container.pushTokenRegistrar.register(token)
+            (applicationContext as EsimApp).graph.pushTokenRegistrar.register(token)
             Result.success()
         } catch (_: Exception) {
             if (runAttemptCount < 3) Result.retry() else Result.success()

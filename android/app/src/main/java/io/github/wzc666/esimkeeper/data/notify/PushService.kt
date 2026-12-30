@@ -27,7 +27,7 @@ class PushService : FirebaseMessagingService() {
             daysLeft = data["daysLeft"]?.toIntOrNull(),
             createdAt = message.sentTime,
         )
-        (applicationContext as EsimApp).container.notifier.show(note)
+        (applicationContext as EsimApp).graph.notifier.show(note)
         // 深链目标卡若尚未同步，后台补一次（失败由下轮轮询兜底）
         PushSyncWorker.enqueue(this)
     }
