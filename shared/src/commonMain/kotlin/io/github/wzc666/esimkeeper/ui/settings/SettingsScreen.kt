@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import io.github.wzc666.esimkeeper.platform.FilePickOutcome
+import io.github.wzc666.esimkeeper.platform.FileSaveOutcome
 import io.github.wzc666.esimkeeper.platform.OnResumeEffect
 import io.github.wzc666.esimkeeper.ui.LocalPlatformUi
 import io.github.wzc666.esimkeeper.ui.syncViewModel
@@ -83,6 +86,32 @@ fun SettingsScreen(
     var importError by remember { mutableStateOf<String?>(null) }
     var importConfirm by remember { mutableStateOf<ImportConfirm?>(null) }
     var importing by remember { mutableStateOf(false) }
+
+    val saveOutcome = platform.fileSaveOutcome
+    LaunchedEffect(saveOutcome) {
+        when (saveOutcome) {
+            null, FileSaveOutcome.Cancelled -> Unit
+            FileSaveOutcome.Success -> status = "备份已导出"
+            is FileSaveOutcome.Failure -> status = "导出失败，请重试"
+        }
+        if (saveOutcome != null) platform.clearFileSaveOutcome()
+    }
+
+    val pickOutcome = platform.filePickOutcome
+    LaunchedEffect(pickOutcome) {
+        when (pickOutcome) {
+            null, FilePickOutcome.Cancelled -> Unit
+            is FilePickOutcome.Success -> {
+                importBlob = pickOutcome.text
+                importPass = ""
+                importMode = BackupImportMode.FILL_MISSING
+                importError = null
+                importConfirm = null
+            }
+            is FilePickOutcome.Failure -> status = "导入失败，请重新选择文件"
+        }
+        if (pickOutcome != null) platform.clearFilePickOutcome()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -215,17 +244,17 @@ fun SettingsScreen(
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("立即同步") }
-                    Text(
-                        formatSyncStatus(status.ifBlank { "未测试" }),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = when {
-                            status.contains("正常") || status.contains("完成") ->
-                                io.github.wzc666.esimkeeper.ui.theme.riskColor(io.github.wzc666.esimkeeper.domain.Risk.GREEN)
-                            status.startsWith("失败") || status.startsWith("错误") ->
-                                MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
+                        Text(
+                            formatSyncStatus(status.ifBlank { "未测试" }),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = when {
+                                status.contains("正常") || status.contains("完成") ->
+                                    io.github.wzc666.esimkeeper.ui.theme.riskColor(io.github.wzc666.esimkeeper.domain.Risk.GREEN)
+                                status.contains("失败") || status.startsWith("错误") ->
+                                    MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
                 }
             }
 
@@ -244,17 +273,7 @@ fun SettingsScreen(
                         OutlinedButton(onClick = { exportDialog = true }, modifier = Modifier.weight(1f)) {
                             Text("导出")
                         }
-                        OutlinedButton(onClick = {
-                            platform.pickTextFile { text ->
-                                if (text != null) {
-                                    importBlob = text
-                                    importPass = ""
-                                    importMode = BackupImportMode.FILL_MISSING
-                                    importError = null
-                                    importConfirm = null
-                                }
-                            }
-                        }, modifier = Modifier.weight(1f)) {
+                        OutlinedButton(onClick = { platform.pickTextFile() }, modifier = Modifier.weight(1f)) {
                             Text("导入")
                         }
                     }
@@ -325,9 +344,7 @@ fun SettingsScreen(
                                 val date = Clock.System.now()
                                     .toLocalDateTime(TimeZone.currentSystemDefault()).date
                                 val stamp = "${date.year}${pad2(date.monthNumber)}${pad2(date.dayOfMonth)}"
-                                platform.exportTextFile("esim-backup-$stamp.txt", blob) { ok ->
-                                    if (ok) status = "备份已导出"
-                                }
+                                platform.exportTextFile("esim-backup-$stamp.txt", blob)
                             } else {
                                 status = "备份失败"
                             }

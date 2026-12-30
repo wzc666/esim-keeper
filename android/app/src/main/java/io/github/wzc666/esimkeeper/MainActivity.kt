@@ -25,6 +25,9 @@ import io.github.wzc666.esimkeeper.data.notify.AppNotificationWorker
 import io.github.wzc666.esimkeeper.data.notify.AppNotifier
 import io.github.wzc666.esimkeeper.data.notify.PushAvailability
 import io.github.wzc666.esimkeeper.data.notify.PushTokenWorker
+import io.github.wzc666.esimkeeper.platform.AndroidFileTransfer
+import io.github.wzc666.esimkeeper.platform.FilePickOutcome
+import io.github.wzc666.esimkeeper.platform.FileSaveOutcome
 import io.github.wzc666.esimkeeper.platform.PlatformUi
 import io.github.wzc666.esimkeeper.ui.EsimAppRoot
 import io.github.wzc666.esimkeeper.ui.common.SystemSettings
@@ -36,8 +39,9 @@ class MainActivity : ComponentActivity() {
     private val deepLinkCardId = mutableStateOf<String?>(null)
 
     private var pendingPhonePermission: ((Boolean) -> Unit)? = null
-    private var pendingExport: Pair<String, (Boolean) -> Unit>? = null
-    private var pendingPick: ((String?) -> Unit)? = null
+
+    private val fileTransfer: AndroidFileTransfer
+        get() = (application as EsimApp).graph.fileTransfer
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -51,30 +55,12 @@ class MainActivity : ComponentActivity() {
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-            val pending = pendingExport
-            pendingExport = null
-            if (pending != null) {
-                val (content, callback) = pending
-                val ok = uri != null
-                if (uri != null) {
-                    runCatching {
-                        contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) }
-                    }
-                }
-                callback(ok)
-            }
+            fileTransfer.completeExport(uri)
         }
 
     private val importLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            val callback = pendingPick
-            pendingPick = null
-            val text = uri?.let {
-                runCatching {
-                    contentResolver.openInputStream(it)?.use { stream -> stream.readBytes().decodeToString() }
-                }.getOrNull()
-            }
-            callback?.invoke(text)
+            fileTransfer.completeImport(uri)
         }
 
     private val platformUi = object : PlatformUi {
@@ -113,14 +99,27 @@ class MainActivity : ComponentActivity() {
             phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
         }
 
-        override fun exportTextFile(suggestedName: String, content: String, onResult: (Boolean) -> Unit) {
-            pendingExport = content to onResult
+        override fun exportTextFile(suggestedName: String, content: String) {
+            fileTransfer.beginExport(content)
             exportLauncher.launch(suggestedName)
         }
 
-        override fun pickTextFile(onResult: (String?) -> Unit) {
-            pendingPick = onResult
+        override fun pickTextFile() {
             importLauncher.launch(arrayOf("text/plain"))
+        }
+
+        override val fileSaveOutcome: FileSaveOutcome?
+            get() = fileTransfer.saveOutcome
+
+        override val filePickOutcome: FilePickOutcome?
+            get() = fileTransfer.pickOutcome
+
+        override fun clearFileSaveOutcome() {
+            fileTransfer.clearSaveOutcome()
+        }
+
+        override fun clearFilePickOutcome() {
+            fileTransfer.clearPickOutcome()
         }
     }
 

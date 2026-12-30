@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,7 +31,7 @@ import io.github.wzc666.esimkeeper.ui.simstatus.SimStatusScreen
 import io.github.wzc666.esimkeeper.ui.theme.EsimTheme
 
 /** 轻量状态导航 */
-private sealed interface Screen {
+internal sealed interface Screen {
     data object Dashboard : Screen
     data class Entry(val prefill: EntryPrefill?) : Screen
     data object Settings : Screen
@@ -75,7 +76,7 @@ private fun AppNavigation(
     onDeepLinkConsumed: () -> Unit,
     onFirstCardSaved: () -> Unit,
 ) {
-    var screen by remember { mutableStateOf<Screen>(Screen.Dashboard) }
+    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Dashboard) }
     // 仅首次进入播放品牌首屏；旋转/返回不重播
     var showBrandSplash by rememberSaveable { mutableStateOf(true) }
 
@@ -167,3 +168,52 @@ private fun simToPrefill(sim: DeviceSim): EntryPrefill = EntryPrefill(
     slot = sim.slot,
     carrierName = sim.carrierName ?: "未命名卡",
 )
+
+/** 保存当前页面：系统文件选择器期间 Activity 重建后仍回到设置页并展示导入/导出结果。 */
+internal val ScreenSaver = Saver<Screen, String>(
+    save = { encodeScreen(it) },
+    restore = { decodeScreen(it) },
+)
+
+internal fun encodeScreen(screen: Screen): String = when (screen) {
+    Screen.Dashboard -> "dashboard"
+    Screen.Settings -> "settings"
+    Screen.Archived -> "archived"
+    Screen.SimStatus -> "sim"
+    is Screen.Entry -> "entry"
+    is Screen.Detail -> "detail\u001f${screen.cardId}"
+    is Screen.Expenses -> listOf(
+        "expenses",
+        screen.cardId.orEmpty(),
+        screen.startAdd.toString(),
+        screen.returnToDetail.toString(),
+        screen.period.name,
+    ).joinToString("\u001f")
+}
+
+internal fun decodeScreen(raw: String): Screen {
+    val parts = raw.split('\u001f')
+    return when (parts.firstOrNull()) {
+        "settings" -> Screen.Settings
+        "archived" -> Screen.Archived
+        "sim" -> Screen.SimStatus
+        "entry" -> Screen.Entry(null)
+        "detail" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
+            ?.let { Screen.Detail(it) } ?: Screen.Dashboard
+        "expenses" -> decodeExpenses(parts)
+        else -> Screen.Dashboard
+    }
+}
+
+private fun decodeExpenses(parts: List<String>): Screen {
+    if (parts.size != 5) return Screen.Dashboard
+    val startAdd = parts[2].toBooleanStrictOrNull() ?: return Screen.Dashboard
+    val returnToDetail = parts[3].toBooleanStrictOrNull() ?: return Screen.Dashboard
+    val period = runCatching { ExpensePeriod.valueOf(parts[4]) }.getOrNull() ?: return Screen.Dashboard
+    return Screen.Expenses(
+        cardId = parts[1].takeIf { it.isNotEmpty() },
+        startAdd = startAdd,
+        returnToDetail = returnToDetail,
+        period = period,
+    )
+}

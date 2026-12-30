@@ -27,6 +27,7 @@ import io.github.wzc666.esimkeeper.data.sync.SyncTrigger
 import io.github.wzc666.esimkeeper.data.sync.SyncUploadWorker
 import io.github.wzc666.esimkeeper.data.sync.WorkManagerSyncTrigger
 import io.github.wzc666.esimkeeper.data.sync.createPlatformHttpClient
+import io.github.wzc666.esimkeeper.platform.AndroidFileTransfer
 
 /** Android 侧依赖图：组装共享容器与安卓专属通知/推送能力。 */
 class AndroidAppGraph(context: Context) {
@@ -58,6 +59,7 @@ class AndroidAppGraph(context: Context) {
         syncRepository = syncRepository,
         backupRepository = BackupRepository(db, backupCloud),
     )
+    val fileTransfer = AndroidFileTransfer(appContext.contentResolver)
     val notifier = AppNotifier(appContext)
     val notificationChecker = NotificationChecker(appContext, syncRepository, syncClient, prefs, notifier)
     val pushTokenRegistrar = PushTokenRegistrar(syncClient, prefs, deviceIds)
