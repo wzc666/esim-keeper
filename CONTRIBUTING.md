@@ -4,7 +4,7 @@
 
 ## 开发前
 
-- Android：JDK 17 + Android SDK 34，`cd android && ./gradlew testDebugUnitTest assembleDebug`
+- Android：JDK 17 + Android SDK 35（需安装 `platforms;android-35`），在仓库根目录执行 `./gradlew :shared:testDebugUnitTest :android:app:testDebugUnitTest :android:app:assembleDebug`
 - Worker：Bun，`cd worker && bun install --frozen-lockfile && bun test && bun run typecheck`
 - 提交前请确保上述检查通过，并保持改动聚焦。
 

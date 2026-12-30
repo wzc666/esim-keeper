@@ -182,13 +182,14 @@ bun run dev                          # http://localhost:8787/（首次请求自�
 
 ### Android 构建
 
-需要 Android SDK 34 和 JDK 17：请自行设置 `JAVA_HOME`（指向 JDK 17）和 `ANDROID_HOME`（Android SDK 路径），或在 `android/local.properties` 中写入 `sdk.dir=/path/to/Android/sdk`。服务地址留空时 App 可离线使用且不发起网络请求；也不需要 `google-services.json` 即可构建、启动和离线使用。
+需要 JDK 17 和 Android SDK 35（`compileSdk = 35`；`targetSdk` 34、`minSdk` 29 保持不变）：请自行设置 `JAVA_HOME`（指向 JDK 17）和 `ANDROID_HOME`（Android SDK 路径，需包含 `platforms;android-35`），或在仓库根目录的 `local.properties` 中写入 `sdk.dir=/path/to/Android/sdk`。服务地址留空时 App 可离线使用且不发起网络请求；也不需要 `google-services.json` 即可构建、启动和离线使用。
+
+工程使用 Kotlin Multiplatform + Compose Multiplatform：`shared/` 为共享模块（`commonMain` 领域/数据/界面/平台接口，`androidMain` 平台实现；`commonTest` 纯逻辑测试，`androidUnitTest` Robolectric 集成测试），`android/app/` 为 Android 薄壳（`MainActivity`、`AndroidAppGraph`、WorkManager/FCM/SIM/通知与 Android 资源）。以下命令在**仓库根目录**执行：
 
 ```bash
-cd android
-./gradlew testDebugUnitTest    # 单元测试
-./gradlew assembleDebug        # 构建安装包
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :shared:testDebugUnitTest :android:app:testDebugUnitTest    # 单元测试
+./gradlew :android:app:assembleDebug        # 构建安装包
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 目前还没有发布公开版签名 APK，请先按上面的命令自行编译；发布后会放在 [GitHub Releases][releases]。**公开版与自行编译版的签名不同，不能互相覆盖安装；换装前请先在 App 中导出加密备份，再卸载重装。**
@@ -209,11 +210,20 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```text
 esim-keeper
-├── android/     Android 客户端
-│   └── app/src/main/java/…/esimkeeper
-│       ├── domain/   规则引擎、充值计算、同步对账
-│       ├── data/     本地库、云同步、备份、通知
-│       └── ui/       看板、详情、录入、费用、设置
+├── shared/      Kotlin Multiplatform + Compose Multiplatform 共享模块
+│   └── src/
+│       ├── commonMain/kotlin/…/esimkeeper/
+│       │   ├── domain/    规则引擎、充值计算、同步对账
+│       │   ├── data/      本地库（Room 3 KMP）、云同步（Ktor）、备份、通知模型
+│       │   ├── ui/        看板、详情、录入、费用、设置（Compose Multiplatform）
+│       │   └── platform/  平台接口（expect/actual）
+│       ├── androidMain/   Android 平台实现（加密、HTTP 引擎、数据库驱动、偏好存储）
+│       ├── commonTest/    纯逻辑单元测试（kotlin.test）
+│       └── androidUnitTest/ Robolectric 数据库/同步/备份集成测试
+├── android/     Android 薄壳模块
+│   └── app/src/main/java/…/esimkeeper/
+│       ├── MainActivity.kt、AndroidAppGraph.kt、EsimApp.kt
+│       └── data/          WorkManager、FCM、SIM 读取、通知等 Android 专属实现
 ├── worker/      Cloudflare Worker：接口、状态页、定时提醒
 │   └── src/migrations.ts  D1 迁移（唯一 schema 来源，运行时自动执行）
 ├── docs/        图标规范与 README 图片
