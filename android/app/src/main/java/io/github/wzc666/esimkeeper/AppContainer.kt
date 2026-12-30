@@ -20,6 +20,7 @@ import io.github.wzc666.esimkeeper.data.sync.BackupCloud
 import io.github.wzc666.esimkeeper.data.sync.RepositoryBackupCloud
 import io.github.wzc666.esimkeeper.data.sync.RepositorySyncGate
 import io.github.wzc666.esimkeeper.data.sync.SyncClient
+import io.github.wzc666.esimkeeper.data.sync.createPlatformHttpClient
 import io.github.wzc666.esimkeeper.data.sync.SyncGate
 import io.github.wzc666.esimkeeper.data.sync.SyncPrefs
 import io.github.wzc666.esimkeeper.data.sync.SyncRepository
@@ -35,7 +36,7 @@ class AppContainer(context: Context) {
 
     val prefs = SyncPrefs(appContext)
     val deviceIds = DeviceIdProvider(appContext)
-    val syncClient = SyncClient(configProvider = { prefs.config() })
+    val syncClient = SyncClient(configProvider = { prefs.config() }, http = createPlatformHttpClient())
     val syncTrigger: SyncTrigger = WorkManagerSyncTrigger(
         configProvider = { prefs.config() },
         enqueue = { SyncUploadWorker.enqueue(appContext) },

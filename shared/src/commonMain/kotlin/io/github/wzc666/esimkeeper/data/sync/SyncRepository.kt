@@ -8,11 +8,12 @@ import io.github.wzc666.esimkeeper.data.db.EsimDatabase
 import io.github.wzc666.esimkeeper.data.db.RuleEntity
 import io.github.wzc666.esimkeeper.domain.sync.SyncEngine
 import io.github.wzc666.esimkeeper.domain.sync.SyncRecord
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
-import java.io.IOException
+import kotlinx.io.IOException
+import kotlinx.datetime.Clock
+import io.github.wzc666.esimkeeper.platform.ioDispatcher
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -39,7 +40,7 @@ class SyncRepository(
      * 连接测试：/health 成功后用当前 Token 发一个轻量只读鉴权探测（GET /pull?since=很大值）。
      * 不写云端/本机，不改同步水位、通知水位与 lastResult。
      */
-    suspend fun testConnection(): String = withContext(Dispatchers.IO) {
+    suspend fun testConnection(): String = withContext(ioDispatcher) {
         prefs.config().problem?.let { return@withContext it.message }
         try {
             val info = client.health()
@@ -70,7 +71,7 @@ class SyncRepository(
         mutex.lock()
         try {
             val remote = try {
-                withContext(Dispatchers.IO) {
+                withContext(ioDispatcher) {
                     val pull = client.pull(since = 0)
                     SyncCodec.decode(pull.records)
                 }
@@ -85,7 +86,7 @@ class SyncRepository(
         }
     }
 
-    private suspend fun doSync(): SyncResult = withContext(Dispatchers.IO) {
+    private suspend fun doSync(): SyncResult = withContext(ioDispatcher) {
         val deviceId = deviceIds.id
 
         // 1) 全量拉取
@@ -150,7 +151,7 @@ class SyncRepository(
         }
 
         prefs.lastResult = "已上传 $pushed 条 · 已写入 $applied 条"
-        prefs.lastSyncAt = System.currentTimeMillis()
+        prefs.lastSyncAt = Clock.System.now().toEpochMilliseconds()
         SyncResult(pushed, applied)
     }
 
@@ -171,7 +172,7 @@ class SyncRepository(
     private suspend fun backfillTombstones(remoteRecords: List<Pair<String, Any>>) {
         if (prefs.tombstoneBackfillDone) return
         val remote = remoteRecords.associateBy { (table, row) -> table to rowIdOf(row) }
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
 
         db.cardDao().allForSync()
             .filter { it.status == CardStatus.ARCHIVED.name || it.deletedAt != null }
@@ -234,16 +235,16 @@ class SyncRepository(
                 "服务器可访问，但 Token 不正确"
             e is SyncException && e.code > 0 -> "连接失败：HTTP ${e.code}"
             e is SyncException -> e.message?.takeIf { it.isNotBlank() } ?: "连接失败：配置无效"
-            e is IOException -> "连接失败：网络异常（${e.javaClass.simpleName}）"
-            else -> "连接失败：${e.javaClass.simpleName}"
+            e is IOException -> "连接失败：网络异常（${e::class.simpleName ?: ""}）"
+            else -> "连接失败：${e::class.simpleName ?: ""}"
         }
 
         fun syncErrorMessage(e: Throwable): String = when {
             e is SyncException && e.code == 0 ->
                 e.message?.takeIf { it.isNotBlank() } ?: "同步配置无效"
             e is SyncException && e.code > 0 -> "同步失败：HTTP ${e.code}"
-            e is IOException -> "同步失败：网络异常（${e.javaClass.simpleName}）"
-            else -> "同步失败：${e.javaClass.simpleName}"
+            e is IOException -> "同步失败：网络异常（${e::class.simpleName ?: ""}）"
+            else -> "同步失败：${e::class.simpleName ?: ""}"
         }
     }
 

@@ -60,12 +60,12 @@ class SyncRepositoryMutexTest {
         val pushedIds = Collections.synchronizedList(mutableListOf<String>())
 
         val client = object : SyncClient({ SyncConfig("https://example.test", "token") }) {
-            override fun pull(since: Long): PullResult {
+            override suspend fun pull(since: Long): PullResult {
                 pulls.incrementAndGet()
                 return PullResult(JsonArray(emptyList()), 0)
             }
 
-            override fun push(records: JsonObject): Int {
+            override suspend fun push(records: JsonObject): Int {
                 if (pushCalls.incrementAndGet() == 1) {
                     firstPushStarted.countDown()
                     releaseFirstPush.await(5, TimeUnit.SECONDS)

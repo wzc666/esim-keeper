@@ -1,6 +1,6 @@
 package io.github.wzc666.esimkeeper.data.sync
 
-import java.io.IOException
+import kotlinx.io.IOException
 
 enum class SyncFailureAction { RETRY, STOP }
 
@@ -35,7 +35,7 @@ object SyncRetryPolicy {
         is SyncException -> if (error.code > 0) "HTTP ${error.code}" else {
             error.message?.takeIf { it.isNotBlank() } ?: "同步配置无效"
         }
-        is IOException -> "网络异常（${error.javaClass.simpleName}）"
-        else -> "未知错误（${error.javaClass.simpleName}）"
+        is IOException -> "网络异常（${error::class.simpleName ?: ""}）"
+        else -> "未知错误（${error::class.simpleName ?: ""}）"
     }
 }

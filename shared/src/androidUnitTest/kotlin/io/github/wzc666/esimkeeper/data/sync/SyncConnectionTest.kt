@@ -38,20 +38,20 @@ class SyncConnectionTest {
         var healthError: Throwable? = null
         var pullError: Throwable? = null
 
-        override fun health(): HealthInfo {
+        override suspend fun health(): HealthInfo {
             healthCalls++
             healthError?.let { throw it }
             return HealthInfo(ok = true, serverTime = "2026-12-23T10:00:00Z", db = "ok")
         }
 
-        override fun pull(since: Long): PullResult {
+        override suspend fun pull(since: Long): PullResult {
             pullCalls++
             lastPullSince = since
             pullError?.let { throw it }
             return PullResult(JsonArray(emptyList()), since)
         }
 
-        override fun push(records: JsonObject): Int {
+        override suspend fun push(records: JsonObject): Int {
             pushCalls++
             return 0
         }

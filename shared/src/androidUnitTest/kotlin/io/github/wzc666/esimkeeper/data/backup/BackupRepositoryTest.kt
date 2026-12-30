@@ -211,10 +211,10 @@ class BackupRepositoryTest {
         val remoteRow = CardRow(id = "c1", name = "云端新", updatedAt = futureCloudTs)
         val pushed = mutableListOf<String>()
         val client = object : SyncClient({ prefs.config() }) {
-            override fun pull(since: Long) = PullResult(
+            override suspend fun pull(since: Long) = PullResult(
                 SyncCodec.encodeTable("cards", listOf(remoteRow)), futureCloudTs,
             )
-            override fun push(records: JsonObject): Int {
+            override suspend fun push(records: JsonObject): Int {
                 records["records"]?.jsonArray?.forEach { el ->
                     el.jsonObject["row"]!!.jsonObject["id"]?.jsonPrimitive?.content?.let { pushed.add(it) }
                 }

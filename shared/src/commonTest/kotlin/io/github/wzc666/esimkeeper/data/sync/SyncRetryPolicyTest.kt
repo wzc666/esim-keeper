@@ -1,12 +1,13 @@
 package io.github.wzc666.esimkeeper.data.sync
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.io.IOException
-import java.net.ConnectException
-import java.net.SocketTimeoutException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.io.IOException
+
+private class ConnectException(message: String) : IOException(message)
+private class SocketTimeoutException(message: String) : IOException(message)
 
 class SyncRetryPolicyTest {
 
@@ -14,7 +15,7 @@ class SyncRetryPolicyTest {
     fun temporaryHttpErrors_retry() {
         listOf(408, 429, 500, 502, 503, 504).forEach { code ->
             val d = SyncRetryPolicy.decide(SyncException("pull $code", code))
-            assertEquals("HTTP $code", SyncFailureAction.RETRY, d.action)
+            assertEquals(SyncFailureAction.RETRY, d.action, "HTTP $code")
             assertTrue(d.statusText.contains("稍后重试"))
         }
     }
@@ -23,7 +24,7 @@ class SyncRetryPolicyTest {
     fun permanentHttpErrors_stop() {
         listOf(400, 401, 403, 404, 409, 422).forEach { code ->
             val d = SyncRetryPolicy.decide(SyncException("pull $code", code))
-            assertEquals("HTTP $code", SyncFailureAction.STOP, d.action)
+            assertEquals(SyncFailureAction.STOP, d.action, "HTTP $code")
             assertTrue(d.statusText.contains("已停止重试"))
         }
     }
@@ -38,7 +39,7 @@ class SyncRetryPolicyTest {
     fun networkAndTimeout_retry() {
         listOf(IOException("reset"), ConnectException("refused"), SocketTimeoutException("timeout")).forEach { e ->
             val d = SyncRetryPolicy.decide(e)
-            assertEquals(e.javaClass.simpleName, SyncFailureAction.RETRY, d.action)
+            assertEquals(SyncFailureAction.RETRY, d.action, e::class.simpleName ?: "")
             assertTrue(d.statusText.contains("稍后重试"))
         }
     }
@@ -70,8 +71,8 @@ class SyncRetryPolicyTest {
         val http = SyncRetryPolicy.decide(SyncException("pull 401 Bearer supersecret-token", 401))
         val io = SyncRetryPolicy.decide(IOException("connect Authorization: Bearer supersecret-token"))
         listOf(http.statusText, io.statusText, http.reason, io.reason).forEach { text ->
-            assertFalse(text, text.contains("supersecret-token"))
-            assertFalse(text, text.contains("Bearer"))
+            assertFalse(text.contains("supersecret-token"), text)
+            assertFalse(text.contains("Bearer"), text)
         }
     }
 }
