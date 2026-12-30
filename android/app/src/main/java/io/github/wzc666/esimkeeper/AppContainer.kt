@@ -1,7 +1,6 @@
 package io.github.wzc666.esimkeeper
 
 import android.content.Context
-import androidx.room.Room
 import io.github.wzc666.esimkeeper.data.CardRepository
 import io.github.wzc666.esimkeeper.data.CheckinRepository
 import io.github.wzc666.esimkeeper.data.DeviceIdProvider
@@ -13,6 +12,7 @@ import io.github.wzc666.esimkeeper.data.RoomExpenseRepository
 import io.github.wzc666.esimkeeper.data.SubscriptionSimReader
 import io.github.wzc666.esimkeeper.data.backup.BackupRepository
 import io.github.wzc666.esimkeeper.data.db.EsimDatabase
+import io.github.wzc666.esimkeeper.data.db.createEsimDatabase
 import io.github.wzc666.esimkeeper.data.notify.AppNotifier
 import io.github.wzc666.esimkeeper.data.notify.NotificationChecker
 import io.github.wzc666.esimkeeper.data.notify.PushTokenRegistrar
@@ -31,9 +31,7 @@ import io.github.wzc666.esimkeeper.data.sync.WorkManagerSyncTrigger
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    val db: EsimDatabase = Room.databaseBuilder(appContext, EsimDatabase::class.java, "esim.db")
-        .addMigrations(EsimDatabase.MIGRATION_4_5)
-        .build()
+    val db: EsimDatabase = createEsimDatabase(appContext)
 
     val prefs = SyncPrefs(appContext)
     val deviceIds = DeviceIdProvider(appContext)

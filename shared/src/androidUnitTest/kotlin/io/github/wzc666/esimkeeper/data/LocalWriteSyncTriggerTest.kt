@@ -1,11 +1,11 @@
 package io.github.wzc666.esimkeeper.data
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.CardStatus
 import io.github.wzc666.esimkeeper.data.db.EsimDatabase
+import io.github.wzc666.esimkeeper.data.db.inMemoryEsimDatabase
 import io.github.wzc666.esimkeeper.data.db.RuleEntity
 import io.github.wzc666.esimkeeper.data.sync.SyncTrigger
 import io.github.wzc666.esimkeeper.domain.BindingStatus
@@ -32,8 +32,7 @@ class LocalWriteSyncTriggerTest {
     @Before
     fun setUp() {
         ctx = ApplicationProvider.getApplicationContext()
-        db = Room.inMemoryDatabaseBuilder(ctx, EsimDatabase::class.java)
-            .allowMainThreadQueries().build()
+        db = inMemoryEsimDatabase(ctx)
         trigger = CountingTrigger()
     }
 

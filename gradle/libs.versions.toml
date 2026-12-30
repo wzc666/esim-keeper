@@ -5,7 +5,6 @@ ksp = "2.2.21-2.0.5"
 hilt = "2.54"
 room = "2.6.1"
 room3 = "3.0.3"
-sqliteLegacy = "2.4.0"
 sqlite = "2.7.1"
 lifecycleAndroidx = "2.8.4"
 okhttp = "4.12.0"
@@ -49,7 +48,7 @@ room-compiler = { group = "androidx.room", name = "room-compiler", version.ref =
 room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref = "room3" }
 room3-compiler = { group = "androidx.room3", name = "room3-compiler", version.ref = "room3" }
 androidx-sqlite = { group = "androidx.sqlite", name = "sqlite", version.ref = "sqlite" }
-androidx-sqlite-framework = { group = "androidx.sqlite", name = "sqlite-framework", version.ref = "sqliteLegacy" }
+androidx-sqlite-framework = { group = "androidx.sqlite", name = "sqlite-framework", version.ref = "sqlite" }
 androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }

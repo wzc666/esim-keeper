@@ -23,6 +23,15 @@ class BackupCodecTest {
         assertEquals("""{"v":2,"records":[]}""", BackupCodec.decrypt(blob, "old123".toCharArray()))
     }
 
+    /** 旧版 App 生成的 EK2（60 万次迭代、AES-256-GCM，Node crypto 独立生成）必须可解密 */
+    @Test
+    fun `旧版 EK2 备份仍可解密`() {
+        val blob = "EK2|AQIDBAUGBwgJCgsMDQ4PEA==|AQIDBAUGBwgJCgsM|ycn8K7tv+pe00f3qCLuUzEYHVwksrtJPQSluelmBZDXn82iFFUidN065DYB4GjydVZHMM7ZUmRbijD8lk5BnU+9UiydKFxlLXXLllgPEenxJaenXQas7CIkLKr+P+aDFxF+/k1z2z+6R10a8KBLEGpbiKA=="
+        val plain = BackupCodec.decrypt(blob, "old-pass-1234".toCharArray())
+        assertTrue(plain.contains("\"id\":\"old-card\""))
+        assertTrue(plain.contains("旧备份卡"))
+    }
+
     @Test
     fun `篡改版本号不能解密`() {
         val blob = BackupCodec.encrypt("secret", "correct-horse".toCharArray())

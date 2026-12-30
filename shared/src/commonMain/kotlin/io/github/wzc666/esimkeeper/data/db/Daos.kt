@@ -1,9 +1,9 @@
 package io.github.wzc666.esimkeeper.data.db
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.Query
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.Upsert
 
 @Dao
 interface CardDao {
@@ -137,7 +137,7 @@ interface SimLinkDao {
 
 @Dao
 interface NotificationDao {
-    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    @Insert(onConflict = androidx.room3.OnConflictStrategy.IGNORE)
     suspend fun insert(log: NotificationLogEntity)
 
     @Query("SELECT * FROM notification_log WHERE day = :day")

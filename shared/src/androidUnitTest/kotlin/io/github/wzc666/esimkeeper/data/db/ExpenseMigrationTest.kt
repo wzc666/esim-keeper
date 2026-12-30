@@ -1,10 +1,10 @@
 package io.github.wzc666.esimkeeper.data.db
 
 import android.content.Context
-import androidx.sqlite.db.SupportSQLiteDatabase
-import androidx.sqlite.db.SupportSQLiteOpenHelper
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import android.database.sqlite.SQLiteDatabase
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -22,19 +22,11 @@ class ExpenseMigrationTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val name = "expense-migration-4-5.db"
         ctx.deleteDatabase(name)
+        val path = ctx.getDatabasePath(name).absolutePath
 
-        val config = SupportSQLiteOpenHelper.Configuration.builder(ctx)
-            .name(name)
-            .callback(object : SupportSQLiteOpenHelper.Callback(4) {
-                override fun onCreate(db: SupportSQLiteDatabase) = Unit
-                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-            })
-            .build()
-        val helper = FrameworkSQLiteOpenHelperFactory().create(config)
-        val db = helper.writableDatabase
-
-        db.execSQL("CREATE TABLE cards (id TEXT NOT NULL PRIMARY KEY)")
-        db.execSQL(
+        val legacy = SQLiteDatabase.openOrCreateDatabase(path, null)
+        legacy.execSQL("CREATE TABLE cards (id TEXT NOT NULL PRIMARY KEY)")
+        legacy.execSQL(
             """
             CREATE TABLE checkins (
               id TEXT NOT NULL PRIMARY KEY,
@@ -49,32 +41,36 @@ class ExpenseMigrationTest {
             )
             """.trimIndent(),
         )
-        db.execSQL(
+        legacy.execSQL(
             "INSERT INTO checkins (id, cardId, kind, occurredAt, amount, note, revokedAt, updatedAt, deviceId) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             arrayOf<Any?>("k1", "c1", "RECHARGE", 1000L, 50.0, "正常", null, 10L, "dev"),
         )
-        db.execSQL(
+        legacy.execSQL(
             "INSERT INTO checkins (id, cardId, kind, occurredAt, amount, note, revokedAt, updatedAt, deviceId) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             arrayOf<Any?>("k2", "c1", "RECHARGE", 2000L, 30.0, "撤销", 3000L, 20L, "dev"),
         )
-        db.execSQL(
+        legacy.execSQL(
             "INSERT INTO checkins (id, cardId, kind, occurredAt, amount, note, revokedAt, updatedAt, deviceId) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             arrayOf<Any?>("k3", "c1", "ACTIVITY", 4000L, null, "活动", null, 30L, "dev"),
         )
+        legacy.close()
 
-        EsimDatabase.MIGRATION_4_5.migrate(db)
+        val connection = AndroidSQLiteDriver().open(path)
+        runBlocking { EsimDatabase.MIGRATION_4_5.migrate(connection) }
+        connection.close()
 
+        val db = SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY)
         var hasKind = false
-        db.query("PRAGMA table_info(cards)").use { c ->
+        db.rawQuery("PRAGMA table_info(cards)", null).use { c ->
             val nameIdx = c.getColumnIndexOrThrow("name")
             while (c.moveToNext()) if (c.getString(nameIdx) == "cardKind") hasKind = true
         }
         assertEquals(true, hasKind)
 
-        db.query("SELECT id, amount, currency, deletedAt FROM expenses ORDER BY id").use { c ->
+        db.rawQuery("SELECT id, amount, currency, deletedAt FROM expenses ORDER BY id", null).use { c ->
             assertEquals(2, c.count)
             c.moveToFirst()
             assertEquals("auto-k1", c.getString(0))
@@ -86,8 +82,7 @@ class ExpenseMigrationTest {
             assertEquals(30.0, c.getDouble(1), 0.001)
             assertNotNull(if (c.isNull(3)) null else c.getLong(3))
         }
-
-        helper.close()
+        db.close()
         ctx.deleteDatabase(name)
     }
 }

@@ -1,11 +1,11 @@
 package io.github.wzc666.esimkeeper.data.sync
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.wzc666.esimkeeper.data.DeviceIdProvider
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.EsimDatabase
+import io.github.wzc666.esimkeeper.data.db.inMemoryEsimDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
@@ -38,8 +38,7 @@ class SyncRepositoryMutexTest {
     @Before
     fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(ctx, EsimDatabase::class.java)
-            .allowMainThreadQueries().build()
+        db = inMemoryEsimDatabase(ctx)
     }
 
     @After

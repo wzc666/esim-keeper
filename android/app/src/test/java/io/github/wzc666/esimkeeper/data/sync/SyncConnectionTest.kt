@@ -1,11 +1,11 @@
 package io.github.wzc666.esimkeeper.data.sync
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.wzc666.esimkeeper.data.DeviceIdProvider
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.EsimDatabase
+import io.github.wzc666.esimkeeper.data.db.inMemoryEsimDatabase
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -60,9 +60,7 @@ class SyncConnectionTest {
     @Before
     fun setUp() {
         ctx = ApplicationProvider.getApplicationContext()
-        db = Room.inMemoryDatabaseBuilder(ctx, EsimDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        db = inMemoryEsimDatabase(ctx)
         prefs = SyncPrefs(ctx)
         prefs.save("https://example.test", "valid-token")
         prefs.lastResult = "旧状态"

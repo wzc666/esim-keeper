@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlinx.serialization)
+    alias(libs.plugins.ksp)
 }
 
 kotlin {
@@ -16,7 +17,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.datetime)
+            api(libs.room3.runtime)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.androidx.sqlite)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -27,8 +31,13 @@ kotlin {
             implementation(libs.robolectric)
             implementation(libs.androidx.test.core.ktx)
             implementation(libs.androidx.test.ext.junit)
+            implementation(libs.androidx.sqlite.framework)
         }
     }
+}
+
+dependencies {
+    add("kspAndroid", libs.room3.compiler)
 }
 
 android {

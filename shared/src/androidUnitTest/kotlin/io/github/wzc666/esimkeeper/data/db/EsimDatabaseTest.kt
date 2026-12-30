@@ -1,7 +1,6 @@
 package io.github.wzc666.esimkeeper.data.db
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.wzc666.esimkeeper.data.TiersCodec
 import io.github.wzc666.esimkeeper.data.stateFor
@@ -30,9 +29,7 @@ class EsimDatabaseTest {
     @Before
     fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(ctx, EsimDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        db = inMemoryEsimDatabase(ctx)
     }
 
     @After

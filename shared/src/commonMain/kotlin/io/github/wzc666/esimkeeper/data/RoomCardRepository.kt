@@ -11,10 +11,10 @@ import io.github.wzc666.esimkeeper.data.stateFor
 import io.github.wzc666.esimkeeper.data.sync.requestSyncSafely
 import io.github.wzc666.esimkeeper.data.toDomain
 import io.github.wzc666.esimkeeper.domain.BindingStatus
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.UUID
 import kotlinx.datetime.Clock
+import io.github.wzc666.esimkeeper.platform.ioDispatcher
+import io.github.wzc666.esimkeeper.platform.randomUuid
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 class RoomCardRepository(
@@ -23,7 +23,7 @@ class RoomCardRepository(
     private val syncTrigger: io.github.wzc666.esimkeeper.data.sync.SyncTrigger = io.github.wzc666.esimkeeper.data.sync.NoopSyncTrigger,
 ) : CardRepository {
 
-    override suspend fun dashboardInputs(): DashboardInputs = withContext(Dispatchers.IO) {
+    override suspend fun dashboardInputs(): DashboardInputs = withContext(ioDispatcher) {
         val cards = db.cardDao().listForDashboard()
         val rules = cards.flatMap { db.ruleDao().byCard(it.id) }
         val rulesByCard = rules.groupBy({ it.cardId }, { it.toDomain() })
@@ -41,9 +41,9 @@ class RoomCardRepository(
         ussdCode: String?,
         rules: List<RuleEntity>,
         note: String,
-    ): String = withContext(Dispatchers.IO) {
-        val id = UUID.randomUUID().toString()
-        val t = System.currentTimeMillis()
+    ): String = withContext(ioDispatcher) {
+        val id = randomUuid()
+        val t = Clock.System.now().toEpochMilliseconds()
         db.cardDao().upsert(
             CardEntity(
                 id = id, name = name, number = number?.takeIf { it.isNotBlank() },
@@ -55,15 +55,15 @@ class RoomCardRepository(
                 cardKind = cardKind?.takeIf { it.isNotBlank() },
             )
         )
-        db.ruleDao().upsertAll(rules.map { it.copy(id = UUID.randomUUID().toString(), cardId = id, updatedAt = t) })
+        db.ruleDao().upsertAll(rules.map { it.copy(id = randomUuid(), cardId = id, updatedAt = t) })
         syncTrigger.requestSyncSafely()
         id
     }
 
     override suspend fun addBinding(cardId: String, service: String, accountHint: String): String =
-        withContext(Dispatchers.IO) {
-            val id = UUID.randomUUID().toString()
-            val t = System.currentTimeMillis()
+        withContext(ioDispatcher) {
+            val id = randomUuid()
+            val t = Clock.System.now().toEpochMilliseconds()
             db.bindingDao().upsert(
                 BindingEntity(
                     id = id, cardId = cardId, service = service,
@@ -75,30 +75,30 @@ class RoomCardRepository(
         }
 
     override suspend fun updateBindingStatus(bindingId: String, status: BindingStatus) =
-        withContext(Dispatchers.IO) {
-            db.bindingDao().updateStatus(bindingId, status.name, System.currentTimeMillis())
+        withContext(ioDispatcher) {
+            db.bindingDao().updateStatus(bindingId, status.name, Clock.System.now().toEpochMilliseconds())
             syncTrigger.requestSyncSafely()
             Unit
         }
 
-    override suspend fun deleteBinding(bindingId: String) = withContext(Dispatchers.IO) {
-        db.bindingDao().softDelete(bindingId, System.currentTimeMillis())
+    override suspend fun deleteBinding(bindingId: String) = withContext(ioDispatcher) {
+        db.bindingDao().softDelete(bindingId, Clock.System.now().toEpochMilliseconds())
         syncTrigger.requestSyncSafely()
         Unit
     }
 
-    override suspend fun archiveCard(cardId: String) = withContext(Dispatchers.IO) {
-        db.cardDao().setStatus(cardId, CardStatus.ARCHIVED.name, System.currentTimeMillis())
+    override suspend fun archiveCard(cardId: String) = withContext(ioDispatcher) {
+        db.cardDao().setStatus(cardId, CardStatus.ARCHIVED.name, Clock.System.now().toEpochMilliseconds())
         syncTrigger.requestSyncSafely()
         Unit
     }
 
-    override suspend fun archivedCards(): List<CardEntity> = withContext(Dispatchers.IO) {
+    override suspend fun archivedCards(): List<CardEntity> = withContext(ioDispatcher) {
         db.cardDao().archived()
     }
 
-    override suspend fun restoreCard(cardId: String) = withContext(Dispatchers.IO) {
-        db.cardDao().restore(cardId, System.currentTimeMillis())
+    override suspend fun restoreCard(cardId: String) = withContext(ioDispatcher) {
+        db.cardDao().restore(cardId, Clock.System.now().toEpochMilliseconds())
         syncTrigger.requestSyncSafely()
         Unit
     }
@@ -109,7 +109,7 @@ class RoomCardRepository(
         carrierName: String?,
         countryIso: String?,
         cardId: String,
-    ) = withContext(Dispatchers.IO) {
+    ) = withContext(ioDispatcher) {
         db.simLinkDao().upsert(
             SimLinkEntity(
                 subscriptionId = subscriptionId,
@@ -124,35 +124,35 @@ class RoomCardRepository(
 
     // ---- 二次编辑（保存后可补录规则/改卡信息） ----
 
-    override suspend fun addRule(cardId: String, rule: RuleEntity) = withContext(Dispatchers.IO) {
+    override suspend fun addRule(cardId: String, rule: RuleEntity) = withContext(ioDispatcher) {
         db.ruleDao().upsertAll(
-            listOf(rule.copy(id = UUID.randomUUID().toString(), cardId = cardId, updatedAt = System.currentTimeMillis())),
+            listOf(rule.copy(id = randomUuid(), cardId = cardId, updatedAt = Clock.System.now().toEpochMilliseconds())),
         )
         syncTrigger.requestSyncSafely()
         Unit
     }
 
-    override suspend fun updateRule(rule: RuleEntity) = withContext(Dispatchers.IO) {
-        db.ruleDao().upsertAll(listOf(rule.copy(updatedAt = System.currentTimeMillis())))
+    override suspend fun updateRule(rule: RuleEntity) = withContext(ioDispatcher) {
+        db.ruleDao().upsertAll(listOf(rule.copy(updatedAt = Clock.System.now().toEpochMilliseconds())))
         syncTrigger.requestSyncSafely()
         Unit
     }
 
-    override suspend fun deleteRule(ruleId: String) = withContext(Dispatchers.IO) {
-        db.ruleDao().softDelete(ruleId, System.currentTimeMillis())
+    override suspend fun deleteRule(ruleId: String) = withContext(ioDispatcher) {
+        db.ruleDao().softDelete(ruleId, Clock.System.now().toEpochMilliseconds())
         syncTrigger.requestSyncSafely()
         Unit
     }
 
-    override suspend fun updateCard(card: CardEntity) = withContext(Dispatchers.IO) {
-        db.cardDao().upsert(card.copy(updatedAt = System.currentTimeMillis()))
+    override suspend fun updateCard(card: CardEntity) = withContext(ioDispatcher) {
+        db.cardDao().upsert(card.copy(updatedAt = Clock.System.now().toEpochMilliseconds()))
         syncTrigger.requestSyncSafely()
         Unit
     }
 
-    override suspend fun seedDemoIfEmpty() = withContext(Dispatchers.IO) {
+    override suspend fun seedDemoIfEmpty() = withContext(ioDispatcher) {
         if (db.cardDao().listForDashboard().isNotEmpty()) return@withContext
-        val t = System.currentTimeMillis()
+        val t = Clock.System.now().toEpochMilliseconds()
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays().toLong()
 
         fun card(id: String, name: String, region: String, tolerance: String) = CardEntity(

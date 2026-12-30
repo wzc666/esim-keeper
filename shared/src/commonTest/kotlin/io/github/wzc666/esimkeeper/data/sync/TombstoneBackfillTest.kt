@@ -4,8 +4,8 @@ import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.CardStatus
 import io.github.wzc666.esimkeeper.data.db.CheckinEntity
 import io.github.wzc666.esimkeeper.data.db.RuleEntity
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** 历史归档/软删/撤销记录的一次性回填：本地 tombstone 语义优先，其余字段取远端较新值。 */
 class TombstoneBackfillTest {

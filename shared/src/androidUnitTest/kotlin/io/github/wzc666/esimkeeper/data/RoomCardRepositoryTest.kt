@@ -1,10 +1,10 @@
 package io.github.wzc666.esimkeeper.data
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.wzc666.esimkeeper.data.db.CardStatus
 import io.github.wzc666.esimkeeper.data.db.EsimDatabase
+import io.github.wzc666.esimkeeper.data.db.inMemoryEsimDatabase
 import io.github.wzc666.esimkeeper.domain.BindingStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,8 +29,7 @@ class RoomCardRepositoryTest {
     @Before
     fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(ctx, EsimDatabase::class.java)
-            .allowMainThreadQueries().build()
+        db = inMemoryEsimDatabase(ctx)
         repo = RoomCardRepository(db, DeviceIdProvider(ctx))
     }
 

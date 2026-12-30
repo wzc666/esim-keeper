@@ -235,9 +235,10 @@ fun ExpensesScreen(
                                     label = it.cardName,
                                     totals = it.totals,
                                     onClick = {
+                                        val cardId = it.cardId
                                         vm.setCardFilter(
-                                            if (it.cardId == null) ExpenseCardFilter.Unbound
-                                            else ExpenseCardFilter.Card(it.cardId)
+                                            if (cardId == null) ExpenseCardFilter.Unbound
+                                            else ExpenseCardFilter.Card(cardId)
                                         )
                                     },
                                 )

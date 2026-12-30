@@ -11,17 +11,17 @@ import io.github.wzc666.esimkeeper.domain.ExpenseCategory
 import io.github.wzc666.esimkeeper.domain.RuleEngine
 import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.UUID
 import kotlinx.datetime.Clock
+import io.github.wzc666.esimkeeper.platform.ioDispatcher
+import io.github.wzc666.esimkeeper.platform.randomUuid
 import kotlinx.datetime.Instant
 class RoomCheckinRepository(
     private val db: EsimDatabase,
     private val syncTrigger: io.github.wzc666.esimkeeper.data.sync.SyncTrigger = io.github.wzc666.esimkeeper.data.sync.NoopSyncTrigger,
 ) : CheckinRepository {
 
-    override suspend fun detail(cardId: String): CardDetail? = withContext(Dispatchers.IO) {
+    override suspend fun detail(cardId: String): CardDetail? = withContext(ioDispatcher) {
         val card = db.cardDao().getById(cardId) ?: return@withContext null
         val ruleEntities = db.ruleDao().byCard(cardId)
         val rules = ruleEntities.map { it.toDomain() }
@@ -42,9 +42,9 @@ class RoomCheckinRepository(
     }
 
     override suspend fun activityCheckin(cardId: String, ruleId: String?, note: String, occurredAt: Long?): String =
-        withContext(Dispatchers.IO) {
-            val id = UUID.randomUUID().toString()
-            val t = occurredAt ?: System.currentTimeMillis()
+        withContext(ioDispatcher) {
+            val id = randomUuid()
+            val t = occurredAt ?: Clock.System.now().toEpochMilliseconds()
             db.checkinDao().insert(
                 CheckinEntity(
                     id = id, cardId = cardId, ruleId = ruleId, kind = "ACTIVITY",
@@ -62,9 +62,9 @@ class RoomCheckinRepository(
         newBalance: Double?,
         note: String,
         currency: String?,
-    ): String = withContext(Dispatchers.IO) {
-        val id = UUID.randomUUID().toString()
-        val t = System.currentTimeMillis()
+    ): String = withContext(ioDispatcher) {
+        val id = randomUuid()
+        val t = Clock.System.now().toEpochMilliseconds()
 
         // 记录前值，供撤销回滚
         val prevExpiry = db.ruleDao().byCard(cardId)
@@ -112,9 +112,9 @@ class RoomCheckinRepository(
         id
     }
 
-    override suspend fun revoke(checkinId: String) = withContext(Dispatchers.IO) {
+    override suspend fun revoke(checkinId: String) = withContext(ioDispatcher) {
         val c = db.checkinDao().byId(checkinId) ?: return@withContext
-        val t = System.currentTimeMillis()
+        val t = Clock.System.now().toEpochMilliseconds()
         db.checkinDao().revoke(checkinId, t)
 
         // 充值撤销：回滚 RECHARGE 规则到期日到前值，并重算零余额起算

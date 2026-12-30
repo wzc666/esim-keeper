@@ -1,11 +1,13 @@
 package io.github.wzc666.esimkeeper.data.backup
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import io.github.wzc666.esimkeeper.data.DeviceIdProvider
 import io.github.wzc666.esimkeeper.data.db.CardEntity
 import io.github.wzc666.esimkeeper.data.db.EsimDatabase
+import io.github.wzc666.esimkeeper.data.db.inMemoryEsimDatabase
 import io.github.wzc666.esimkeeper.data.db.ExpenseEntity
 import io.github.wzc666.esimkeeper.data.sync.BackupCloud
 import io.github.wzc666.esimkeeper.data.sync.CardRow
@@ -49,9 +51,7 @@ class BackupRepositoryTest {
     @Before
     fun setUp() {
         ctx = ApplicationProvider.getApplicationContext()
-        db = Room.inMemoryDatabaseBuilder(ctx, EsimDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        db = inMemoryEsimDatabase(ctx)
         cloud = FakeBackupCloud()
         repo = BackupRepository(db, cloud)
     }
@@ -244,7 +244,7 @@ class BackupRepositoryTest {
     fun overwrite_failureMidWrite_rollsBackTransaction() = runBlocking {
         val trigger = "CREATE TRIGGER fail_exp BEFORE INSERT ON expenses " +
             "BEGIN SELECT RAISE(ABORT, 'boom'); END"
-        db.openHelper.writableDatabase.execSQL(trigger)
+        db.useWriterConnection { it.executeSQL(trigger) }
         val backup = json(
             2,
             cards = listOf(CardRow(id = "cRollback", name = "卡", updatedAt = 10)),
@@ -261,9 +261,9 @@ class BackupRepositoryTest {
 
     @Test
     fun fillMissing_failureMidWrite_rollsBackTransaction() = runBlocking {
-        db.openHelper.writableDatabase.execSQL(
-            "CREATE TRIGGER fail_exp2 BEFORE INSERT ON expenses BEGIN SELECT RAISE(ABORT, 'boom'); END",
-        )
+        db.useWriterConnection {
+            it.executeSQL("CREATE TRIGGER fail_exp2 BEFORE INSERT ON expenses BEGIN SELECT RAISE(ABORT, 'boom'); END")
+        }
         val backup = json(
             2,
             cards = listOf(CardRow(id = "cFillRollback", name = "卡", updatedAt = 10)),

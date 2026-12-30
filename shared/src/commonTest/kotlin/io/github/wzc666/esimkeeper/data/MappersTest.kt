@@ -5,8 +5,8 @@ import io.github.wzc666.esimkeeper.domain.CardState
 import io.github.wzc666.esimkeeper.domain.Risk
 import io.github.wzc666.esimkeeper.domain.RuleEngine
 import io.github.wzc666.esimkeeper.domain.RuleType
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class MappersTest {
 

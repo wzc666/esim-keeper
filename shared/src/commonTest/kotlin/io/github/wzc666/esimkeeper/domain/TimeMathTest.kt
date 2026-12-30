@@ -25,4 +25,12 @@ class TimeMathTest {
         val epochDay = LocalDate.parse("2026-11-21").toEpochDays().toLong()
         assertEquals(Instant.parse("2026-11-21T15:59:00Z").toEpochMilliseconds(), TimeMath.endOfDayMillis(epochDay, hongKong))
     }
+
+    @Test
+    fun usEastern_lateEvening_isStillPreviousLocalDay() {
+        // 2026-11-22T04:30Z = 纽约 2026-11-21 23:30（EST, UTC-5）
+        val instant = Instant.parse("2026-11-22T04:30:00Z")
+        val newYork = TimeZone.of("America/New_York")
+        assertEquals(LocalDate.parse("2026-11-21").toEpochDays().toLong(), TimeMath.todayEpochDay(instant, newYork))
+    }
 }
