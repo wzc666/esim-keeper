@@ -1,8 +1,8 @@
 package io.github.wzc666.esimkeeper.data.sync
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * 回归：全量对账后无可上行内容时，不得产出空 records 批次

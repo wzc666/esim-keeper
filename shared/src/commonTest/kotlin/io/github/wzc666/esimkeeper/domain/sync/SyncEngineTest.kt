@@ -1,8 +1,8 @@
 package io.github.wzc666.esimkeeper.domain.sync
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 同步引擎门禁：LWW / 软删传播 / 幂等 / 重放去重 / 水位单调。 */
 class SyncEngineTest {

@@ -13,7 +13,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import java.io.IOException
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -276,22 +275,3 @@ internal fun CheckinEntity.backfilledTombstone(remote: CheckinRow?, now: Long): 
     )
 }
 
-/** 纯函数：上行批次切分。无内容时返回空表（不发空 records，服务端 400）。 */
-internal fun buildBatches(
-    cards: List<CardRow>,
-    rules: List<RuleRow>,
-    checkins: List<CheckinRow>,
-    bindings: List<BindingRow>,
-    expenses: List<ExpenseRow>,
-): List<JsonArray> {
-    val all = SyncCodec.merge(
-        SyncCodec.encodeTable("cards", cards),
-        SyncCodec.encodeTable("rules", rules),
-        SyncCodec.encodeTable("checkins", checkins),
-        SyncCodec.encodeTable("bindings", bindings),
-        SyncCodec.encodeTable("expenses", expenses),
-    )
-    if (all.isEmpty()) return emptyList()
-    if (all.size <= 200) return listOf(all)
-    return all.chunked(200).map { JsonArray(it) }
-}
