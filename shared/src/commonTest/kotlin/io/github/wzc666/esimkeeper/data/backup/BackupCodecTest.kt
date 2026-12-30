@@ -1,9 +1,9 @@
 package io.github.wzc666.esimkeeper.data.backup
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /** JVM 直测：PBKDF2/AES-GCM 均为 JDK 标准算法 */
 class BackupCodecTest {
@@ -26,10 +26,10 @@ class BackupCodecTest {
     @Test
     fun `篡改版本号不能解密`() {
         val blob = BackupCodec.encrypt("secret", "correct-horse".toCharArray())
-        assertThrows(BackupCodec.BackupException::class.java) {
+        assertFailsWith<BackupCodec.BackupException> {
             BackupCodec.decrypt(blob.replaceFirst("EK2", "EK1"), "correct-horse".toCharArray())
         }
-        assertThrows(BackupCodec.BackupException::class.java) {
+        assertFailsWith<BackupCodec.BackupException> {
             BackupCodec.decrypt(blob.replaceFirst("EK2", "EK9"), "correct-horse".toCharArray())
         }
     }
@@ -37,17 +37,17 @@ class BackupCodecTest {
     @Test
     fun `口令错误抛备份异常`() {
         val blob = BackupCodec.encrypt("secret", "correct-horse".toCharArray())
-        assertThrows(BackupCodec.BackupException::class.java) {
+        assertFailsWith<BackupCodec.BackupException> {
             BackupCodec.decrypt(blob, "wrong-pass".toCharArray())
         }
     }
 
     @Test
     fun `篡改或非备份文本拒绝`() {
-        assertThrows(BackupCodec.BackupException::class.java) {
+        assertFailsWith<BackupCodec.BackupException> {
             BackupCodec.decrypt("EK1|xx|yy|zz", "whatever".toCharArray())
         }
-        assertThrows(BackupCodec.BackupException::class.java) {
+        assertFailsWith<BackupCodec.BackupException> {
             BackupCodec.decrypt("不是备份文件", "whatever".toCharArray())
         }
     }

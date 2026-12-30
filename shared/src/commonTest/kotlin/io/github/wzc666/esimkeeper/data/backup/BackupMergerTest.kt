@@ -5,9 +5,9 @@ import io.github.wzc666.esimkeeper.data.sync.CardRow
 import io.github.wzc666.esimkeeper.data.sync.CheckinRow
 import io.github.wzc666.esimkeeper.data.sync.ExpenseRow
 import io.github.wzc666.esimkeeper.data.sync.RuleRow
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 纯函数：备份 + 本机 + 云端 → 要写入/删除的记录。 */
 class BackupMergerTest {
