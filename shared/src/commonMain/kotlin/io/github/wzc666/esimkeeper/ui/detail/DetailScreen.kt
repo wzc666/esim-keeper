@@ -96,6 +96,8 @@ import io.github.wzc666.esimkeeper.domain.TimeMath
 import io.github.wzc666.esimkeeper.domain.Tolerance
 import io.github.wzc666.esimkeeper.domain.parser.RegionTable
 import io.github.wzc666.esimkeeper.domain.RuleType
+import io.github.wzc666.esimkeeper.ui.common.CardHeadlineKind
+import io.github.wzc666.esimkeeper.ui.common.CardStatusText
 import io.github.wzc666.esimkeeper.ui.common.CheckinTime
 import io.github.wzc666.esimkeeper.ui.common.QuickCheckinDialog
 import io.github.wzc666.esimkeeper.ui.common.RechargeDialog
@@ -702,6 +704,9 @@ private fun StatusBanner(d: CardDetail) {
         return
     }
     val risk = d.evaluation.overall
+    val headline = CardStatusText.headline(d.evaluation)
+    val balanceOk = headline.kind == CardHeadlineKind.BALANCE_OK
+    val pending = headline.kind == CardHeadlineKind.PENDING
     // 与主按钮、看板任务同一条主规则
     val primary = DetailActions.primary(d.evaluation)
     val reason = DetailActions.primaryReason(primary)
@@ -716,27 +721,37 @@ private fun StatusBanner(d: CardDetail) {
     }
     val number = when {
         reason != null -> reason
-        risk == Risk.GRAY || days == null -> "—"
+        balanceOk -> CardStatusText.BALANCE_OK_TEXT
+        pending || days == null -> "—"
         days < 0 -> "${-days}"
         else -> "$days"
     }
     val unit = when {
         reason != null -> ""
-        risk == Risk.GRAY || days == null -> ""
+        pending || days == null -> ""
         days < 0 -> "天逾期"
         else -> "天"
     }
-    val mainLabel = if (reason != null) "待处理原因" else "剩余天数"
-    val statusText = when (risk) {
-        Risk.RED -> "需处理"
-        Risk.YELLOW -> "临近到期"
-        Risk.GREEN -> "保号中"
-        Risk.GRAY -> "待补录"
+    val mainLabel = when {
+        reason != null -> "待处理原因"
+        balanceOk -> "余额状态"
+        else -> "剩余天数"
     }
-    val statusColor = riskColor(risk)
+    val statusText = if (pending) {
+        "待补录"
+    } else {
+        when (risk) {
+            Risk.RED -> "需处理"
+            Risk.YELLOW -> "临近到期"
+            Risk.GREEN -> "保号中"
+            Risk.GRAY -> "待补录"
+        }
+    }
+    val statusColor = if (pending) riskColor(Risk.GRAY) else riskColor(risk)
     val baseSub = when {
         reason != null -> "请充值或核对余额"
-        risk == Risk.GRAY -> "完成或补录一次活动，恢复倒计时"
+        balanceOk -> "余额充足，无需处理"
+        pending -> "完成或补录一次活动，恢复倒计时"
         dueStatus?.dueEpochDay != null -> "${Labels.formatEpochDay(dueStatus.dueEpochDay)} 前完成对应保活动作"
         else -> "等待补录到期日"
     }
@@ -755,7 +770,7 @@ private fun StatusBanner(d: CardDetail) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 number,
-                style = if (reason != null) {
+                style = if (reason != null || balanceOk) {
                     MaterialTheme.typography.headlineSmall.copy(fontSize = 30.sp, lineHeight = 36.sp)
                 } else {
                     MaterialTheme.typography.displaySmall.copy(fontSize = 60.sp, lineHeight = 60.sp)

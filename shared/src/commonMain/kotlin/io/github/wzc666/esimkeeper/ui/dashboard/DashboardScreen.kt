@@ -81,6 +81,8 @@ import io.github.wzc666.esimkeeper.data.db.CardStatus
 import io.github.wzc666.esimkeeper.domain.ExpenseCategory
 import io.github.wzc666.esimkeeper.domain.Risk
 import io.github.wzc666.esimkeeper.domain.RuleType
+import io.github.wzc666.esimkeeper.ui.common.CardHeadlineKind
+import io.github.wzc666.esimkeeper.ui.common.CardStatusText
 import io.github.wzc666.esimkeeper.ui.common.Labels
 import io.github.wzc666.esimkeeper.ui.common.QuickCheckinDialog
 import io.github.wzc666.esimkeeper.ui.common.RechargeDialog
@@ -526,7 +528,7 @@ private fun TaskRow(task: CardTask, onOpen: () -> Unit, onAction: () -> Unit) {
                 modifier = Modifier.padding(start = 8.dp),
             ) {
                 Text(
-                    task.daysLeft?.let { daysLeftText(it) } ?: "余额低",
+                    task.daysLeft?.let { CardStatusText.daysLeftText(it) } ?: CardStatusText.BALANCE_LOW_TEXT,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = riskColor(risk),
@@ -688,20 +690,25 @@ private fun DashboardRowCard(row: DashboardRow, onClick: () -> Unit) {
             }
 
             Column(horizontalAlignment = Alignment.End) {
-                if (risk == Risk.GRAY) {
+                val headline = CardStatusText.headline(row.evaluation)
+                if (headline.kind == CardHeadlineKind.PENDING) {
                     // 基线未知降权：灰常规字重，不抢卡名层级
                     Text(
-                        "基线未知",
+                        headline.text,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
                     Text(
-                        daysLeftText(row.evaluation.daysLeft),
+                        headline.text,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = riskColor(risk),
+                        color = when (headline.kind) {
+                            CardHeadlineKind.BALANCE_OK -> riskColor(Risk.GREEN)
+                            CardHeadlineKind.BALANCE_LOW -> riskColor(Risk.RED)
+                            else -> riskColor(risk)
+                        },
                     )
                 }
             }
@@ -713,13 +720,6 @@ private fun DashboardRowCard(row: DashboardRow, onClick: () -> Unit) {
             )
         }
     }
-}
-
-private fun daysLeftText(d: Long?): String = when {
-    d == null -> "基线未知"
-    d < 0 -> "逾期 ${-d} 天"
-    d == 0L -> "今日到期"
-    else -> "剩 $d 天"
 }
 
 private fun ruleSummary(row: DashboardRow): String {
