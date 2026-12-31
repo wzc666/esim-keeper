@@ -474,10 +474,16 @@ fun DetailScreen(
                 initialCurrency = cardExpenses.firstOrNull()?.currency ?: "CNY",
                 onConfirm = { amount, expiry, balance, currency ->
                     checkinError = null
-                    vm.rechargeCheckin(amount, expiry, balance, currency) { ok ->
-                        if (ok) {
+                    vm.rechargeCheckin(amount, expiry, balance, currency) { outcome ->
+                        val message = when (outcome) {
+                            DetailViewModel.RechargeOutcome.INVALID -> null
+                            DetailViewModel.RechargeOutcome.EXPIRY_UPDATED -> "充值已记录，到期日已更新"
+                            DetailViewModel.RechargeOutcome.AMOUNT_AND_BALANCE_UPDATED -> "充值已记录，余额已更新"
+                            DetailViewModel.RechargeOutcome.BALANCE_UPDATED -> "余额已更新"
+                        }
+                        if (message != null) {
                             rechargeDialog = false
-                            scope.launch { snackbar.showSnackbar("充值已记录，到期日已更新") }
+                            scope.launch { snackbar.showSnackbar(message) }
                         } else {
                             checkinError = "充值无效：金额非数字且未手填到期日"
                         }
@@ -971,7 +977,11 @@ private fun HistoryRow(h: CheckinEntity, regionIso: String?, canRevoke: Boolean,
         Column(Modifier.weight(1f)) {
             Text(
                 when (h.kind) {
-                    "RECHARGE" -> "充值 ${h.amount ?: ""}${h.newExpiryEpochDay?.let { " → 至 ${Labels.formatEpochDay(it)}" } ?: ""}"
+                    "RECHARGE" -> buildString {
+                        append("充值")
+                        h.amount?.let { append(" ").append(it) }
+                        h.newExpiryEpochDay?.let { append(" → 至 ").append(Labels.formatEpochDay(it)) }
+                    }
                     else -> "活动打卡"
                 } + (h.newBalance?.let { " · 余额 $it" } ?: "") + (if (h.revokedAt != null) " · 已撤销" else ""),
                 style = MaterialTheme.typography.bodyMedium,

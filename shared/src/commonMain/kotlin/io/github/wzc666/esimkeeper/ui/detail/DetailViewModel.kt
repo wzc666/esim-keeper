@@ -56,6 +56,14 @@ class DetailViewModel(
         val rule: io.github.wzc666.esimkeeper.domain.Rule?,
     )
 
+    /** 充值写入结果：依据本次实际算出的 newExpiry 与实际写入字段决定提示。 */
+    enum class RechargeOutcome {
+        INVALID,
+        EXPIRY_UPDATED,
+        AMOUNT_AND_BALANCE_UPDATED,
+        BALANCE_UPDATED,
+    }
+
     fun load(id: String) {
         if (cardId != id) {
             // 切卡先回到加载态，避免继续显示上一张卡
@@ -198,18 +206,18 @@ class DetailViewModel(
 
     /**
      * 充值打卡：分档表自动算新到期日（自充值日重算），手填优先。
-     * @return null 表示金额与手填都无效（UI 提示）
+     * 回调告知实际写入结果，界面据此选择提示文案（不重算 newExpiry）。
      */
     fun rechargeCheckin(
         amount: Double?,
         manualExpiryText: String?,
         newBalance: Double?,
         currency: String?,
-        onDone: (Boolean) -> Unit,
+        onDone: (RechargeOutcome) -> Unit,
     ) {
         val d = _detail.value
         if (d == null) {
-            onDone(false)
+            onDone(RechargeOutcome.INVALID)
             return
         }
         val today = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(d.card.regionIso))
@@ -217,13 +225,18 @@ class DetailViewModel(
         val tiers = d.rules.firstOrNull { it.type == RuleType.RECHARGE }?.tiers.orEmpty()
         val newExpiry = RechargeMath.newExpiry(amount, tiers, today, manual)
         if (!RechargeValidation.canSave(newExpiry, newBalance)) {
-            onDone(false)
+            onDone(RechargeOutcome.INVALID)
             return
+        }
+        val outcome = when {
+            newExpiry != null -> RechargeOutcome.EXPIRY_UPDATED
+            amount != null && newBalance != null -> RechargeOutcome.AMOUNT_AND_BALANCE_UPDATED
+            else -> RechargeOutcome.BALANCE_UPDATED
         }
         viewModelScope.launch {
             checkins.rechargeCheckin(cardId, amount, newExpiry, newBalance, currency = currency)
             reload()
-            onDone(true)
+            onDone(outcome)
         }
     }
 

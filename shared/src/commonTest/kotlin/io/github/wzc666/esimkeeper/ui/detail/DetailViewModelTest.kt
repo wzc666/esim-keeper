@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -143,6 +144,37 @@ class DetailViewModelTest {
 
         assertTrue(vm.missing.value)
     }
+
+    @Test
+    fun recharge_outcomeFollowsActualNewExpiry() = runTest {
+        val checkins = FakeCheckins(result = detail("c1"))
+        val vm = DetailViewModel(checkins, FakeCards(), FakeExpenses(), FakeSyncGate(configured = false))
+        vm.load("c1")
+
+        var outcome: DetailViewModel.RechargeOutcome? = null
+        vm.rechargeCheckin(10.0, "2027-05-01", 5.0, "CNY") { outcome = it }
+        assertEquals(DetailViewModel.RechargeOutcome.EXPIRY_UPDATED, outcome)
+        assertEquals(LocalDate.parse("2027-05-01").toEpochDays().toLong(), checkins.lastExpiry)
+        assertEquals(10.0, checkins.lastAmount)
+        assertEquals(5.0, checkins.lastBalance)
+
+        vm.rechargeCheckin(10.0, "", 5.0, "CNY") { outcome = it }
+        assertEquals(DetailViewModel.RechargeOutcome.AMOUNT_AND_BALANCE_UPDATED, outcome)
+        assertNull(checkins.lastExpiry)
+        assertEquals(10.0, checkins.lastAmount)
+        assertEquals(5.0, checkins.lastBalance)
+
+        vm.rechargeCheckin(null, "", 5.0, "CNY") { outcome = it }
+        assertEquals(DetailViewModel.RechargeOutcome.BALANCE_UPDATED, outcome)
+        assertNull(checkins.lastExpiry)
+        assertNull(checkins.lastAmount)
+        assertEquals(5.0, checkins.lastBalance)
+
+        val callsBefore = checkins.rechargeCalls
+        vm.rechargeCheckin(10.0, "", null, "CNY") { outcome = it }
+        assertEquals(DetailViewModel.RechargeOutcome.INVALID, outcome)
+        assertEquals(callsBefore, checkins.rechargeCalls)
+    }
 }
 
 private class FakeSyncGate(
@@ -165,6 +197,11 @@ private class FakeCheckins(
     var result: CardDetail?,
     private val byId: Map<String, CardDetail> = emptyMap(),
 ) : CheckinRepository {
+    var rechargeCalls = 0
+    var lastAmount: Double? = null
+    var lastExpiry: Long? = null
+    var lastBalance: Double? = null
+
     override suspend fun detail(cardId: String): CardDetail? = byId[cardId] ?: result
 
     override suspend fun activityCheckin(
@@ -181,7 +218,13 @@ private class FakeCheckins(
         newBalance: Double?,
         note: String,
         currency: String?,
-    ): String = error("unused")
+    ): String {
+        rechargeCalls++
+        lastAmount = amount
+        lastExpiry = newExpiryEpochDay
+        lastBalance = newBalance
+        return "checkin-1"
+    }
 
     override suspend fun revoke(checkinId: String) = error("unused")
 }
