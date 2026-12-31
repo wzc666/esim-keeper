@@ -83,6 +83,18 @@ class CardStatusTextTest {
     }
 
     @Test
+    fun balanceInsufficient_withDueDateUnknownRule_showsBalanceLow() {
+        val h = CardStatusText.headline(
+            eval(
+                status(RuleType.BALANCE_MIN, Risk.RED),
+                status(RuleType.RECHARGE, Risk.GRAY),
+            ),
+        )
+        assertEquals(CardHeadlineKind.BALANCE_LOW, h.kind)
+        assertEquals("余额低", h.text)
+    }
+
+    @Test
     fun completedRule_isIgnoredForPendingAndDoesNotHideBalanceOk() {
         val done = status(RuleType.ACTIVATE_BY, Risk.GRAY, completed = true)
         val h = CardStatusText.headline(
