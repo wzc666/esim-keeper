@@ -165,6 +165,46 @@ data class RuleDraft(
             preservedTiers = e.tiers,
         )
 
+        internal fun toCodecDto(draft: RuleDraft): RuleDraftDto = RuleDraftDto(
+            editingId = draft.editingId,
+            type = draft.type.name,
+            cycleDays = draft.cycleDays,
+            expiryDate = draft.expiryDate,
+            oneTimeByDays = draft.oneTimeByDays,
+            startDate = draft.startDate,
+            validDays = draft.validDays,
+            activateDeadline = draft.activateDeadline,
+            balanceMin = draft.balanceMin,
+            zeroBalanceMonths = draft.zeroBalanceMonths,
+            windowDays = draft.windowDays,
+            remindStartOverride = draft.remindStartOverride,
+            tiersText = draft.tiersText,
+            sourceUrl = draft.sourceUrl,
+            baselineUnknown = draft.baselineUnknown,
+            preservedTiers = draft.preservedTiers,
+        )
+
+        internal fun fromCodecDto(dto: RuleDraftDto): RuleDraft? = runCatching {
+            RuleDraft(
+                editingId = dto.editingId,
+                type = RuleType.valueOf(dto.type),
+                cycleDays = dto.cycleDays,
+                expiryDate = dto.expiryDate,
+                oneTimeByDays = dto.oneTimeByDays,
+                startDate = dto.startDate,
+                validDays = dto.validDays,
+                activateDeadline = dto.activateDeadline,
+                balanceMin = dto.balanceMin,
+                zeroBalanceMonths = dto.zeroBalanceMonths,
+                windowDays = dto.windowDays,
+                remindStartOverride = dto.remindStartOverride,
+                tiersText = dto.tiersText,
+                sourceUrl = dto.sourceUrl,
+                baselineUnknown = dto.baselineUnknown,
+                preservedTiers = dto.preservedTiers,
+            )
+        }.getOrNull()
+
         const val MAX_ONE_TIME_DAYS = 36500
     }
 }

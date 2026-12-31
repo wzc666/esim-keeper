@@ -25,6 +25,7 @@ import io.github.wzc666.esimkeeper.ui.dashboard.DashboardScreen
 import io.github.wzc666.esimkeeper.ui.detail.DetailScreen
 import io.github.wzc666.esimkeeper.ui.entry.EntryPrefill
 import io.github.wzc666.esimkeeper.ui.entry.EntryScreen
+import io.github.wzc666.esimkeeper.ui.entry.EntryStateCodec
 import io.github.wzc666.esimkeeper.ui.expenses.ExpensesScreen
 import io.github.wzc666.esimkeeper.ui.settings.SettingsScreen
 import io.github.wzc666.esimkeeper.ui.simstatus.SimStatusScreen
@@ -180,7 +181,7 @@ internal fun encodeScreen(screen: Screen): String = when (screen) {
     Screen.Settings -> "settings"
     Screen.Archived -> "archived"
     Screen.SimStatus -> "sim"
-    is Screen.Entry -> "entry"
+    is Screen.Entry -> screen.prefill?.let { "entry\u001f" + EntryStateCodec.encodePrefill(it) } ?: "entry"
     is Screen.Detail -> "detail\u001f${screen.cardId}"
     is Screen.Expenses -> listOf(
         "expenses",
@@ -197,7 +198,10 @@ internal fun decodeScreen(raw: String): Screen {
         "settings" -> Screen.Settings
         "archived" -> Screen.Archived
         "sim" -> Screen.SimStatus
-        "entry" -> Screen.Entry(null)
+        "entry" -> parts.getOrNull(1)
+            ?.let { EntryStateCodec.decodePrefill(it) }
+            ?.let { Screen.Entry(it) }
+            ?: Screen.Entry(null)
         "detail" -> parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
             ?.let { Screen.Detail(it) } ?: Screen.Dashboard
         "expenses" -> decodeExpenses(parts)

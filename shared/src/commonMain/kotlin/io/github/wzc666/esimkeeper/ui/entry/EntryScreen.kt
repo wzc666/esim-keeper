@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,19 +78,10 @@ fun EntryScreen(
     prefill: EntryPrefill? = null,
     vm: EntryViewModel = entryViewModel(),
 ) {
-    var name by remember { mutableStateOf(prefill?.carrierName.orEmpty()) }
-    var cardKind by remember { mutableStateOf(CardKind.ESIM) }
-    var number by remember { mutableStateOf("") }
-    var carrier by remember { mutableStateOf(prefill?.carrier.orEmpty()) }
-    var ussd by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var regionIso by remember { mutableStateOf(prefill?.regionIso) }
+    var form by rememberSaveable(prefill, stateSaver = EntryFormStateSaver) {
+        mutableStateOf(EntryFormState.fromPrefill(prefill))
+    }
     var regionMenu by remember { mutableStateOf(false) }
-    var tolerance by remember { mutableStateOf(Tolerance.MID) }
-    var drafts by remember { mutableStateOf(listOf<RuleDraft>()) }
-    var ruleDialog by remember { mutableStateOf<RuleDraft?>(null) }
-    var nameError by remember { mutableStateOf(false) }
-    var ruleError by remember { mutableStateOf(false) }
 
     val regions = remember { vm.regions() }
 
@@ -117,10 +109,10 @@ fun EntryScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedTextField(
-                name, { name = it; nameError = false },
+                form.name, { form = form.copy(name = it, nameError = false) },
                 label = { Text("卡名（必填）") },
-                isError = nameError,
-                supportingText = if (nameError) {
+                isError = form.nameError,
+                supportingText = if (form.nameError) {
                     { Text("卡名不能为空") }
                 } else null,
                 singleLine = true,
@@ -130,8 +122,8 @@ fun EntryScreen(
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 CardKind.entries.forEachIndexed { idx, kind ->
                     SegmentedButton(
-                        selected = cardKind == kind,
-                        onClick = { cardKind = kind },
+                        selected = form.cardKind == kind,
+                        onClick = { form = form.copy(cardKind = kind) },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = CardKind.entries.size),
                     ) {
                         Text(Labels.cardKind(kind.name))
@@ -139,26 +131,26 @@ fun EntryScreen(
                 }
             }
             OutlinedTextField(
-                number, { number = it },
+                form.number, { form = form.copy(number = it) },
                 label = { Text("号码（可空）") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                carrier, { carrier = it },
+                form.carrier, { form = form.copy(carrier = it) },
                 label = { Text("运营商（可空，仅显示用）") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                note, { note = it },
+                form.note, { form = form.copy(note = it) },
                 label = { Text("备注（可空）") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                ussd, { ussd = it },
+                form.ussd, { form = form.copy(ussd = it) },
                 label = { Text("USSD 查询码（如 *122#，可空）") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
@@ -167,7 +159,7 @@ fun EntryScreen(
 
             ExposedDropdownMenuBox(expanded = regionMenu, onExpandedChange = { regionMenu = it }) {
                 OutlinedTextField(
-                    value = regions.firstOrNull { it.first == regionIso }?.second ?: "其他 / 手动选择",
+                    value = regions.firstOrNull { it.first == form.regionIso }?.second ?: "其他 / 手动选择",
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("地区（定到期时区）") },
@@ -177,8 +169,8 @@ fun EntryScreen(
                 androidx.compose.material3.DropdownMenu(expanded = regionMenu, onDismissRequest = { regionMenu = false }) {
                     regions.forEach { (iso, label) ->
                         androidx.compose.material3.DropdownMenuItem(
-                            text = { Text(if (iso == regionIso) "$label ✓" else label) },
-                            onClick = { regionIso = iso; regionMenu = false },
+                            text = { Text(if (iso == form.regionIso) "$label ✓" else label) },
+                            onClick = { form = form.copy(regionIso = iso); regionMenu = false },
                         )
                     }
                 }
@@ -189,8 +181,8 @@ fun EntryScreen(
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 Tolerance.entries.forEachIndexed { idx, t ->
                     SegmentedButton(
-                        selected = tolerance == t,
-                        onClick = { tolerance = t },
+                        selected = form.tolerance == t,
+                        onClick = { form = form.copy(tolerance = t) },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = Tolerance.entries.size),
                     ) {
                         Text(Labels.tolerance(t))
@@ -209,14 +201,14 @@ fun EntryScreen(
                 CarrierPresets.all.forEach { p ->
                     androidx.compose.material3.AssistChip(
                         onClick = {
-                            carrier = p.carrier
-                            regionIso = p.regionIso
-                            p.ussdCode?.let { ussd = it }
-                            p.rule?.let { r ->
-                                drafts = listOf(
-                                    RuleDraft(type = r.type, baselineUnknown = r.baselineUnknown)
-                                )
-                            }
+                            form = form.copy(
+                                carrier = p.carrier,
+                                regionIso = p.regionIso,
+                                ussd = p.ussdCode ?: form.ussd,
+                                drafts = p.rule?.let { r ->
+                                    listOf(RuleDraft(type = r.type, baselineUnknown = r.baselineUnknown))
+                                } ?: form.drafts,
+                            )
                         },
                         label = { Text(p.label) },
                     )
@@ -229,19 +221,21 @@ fun EntryScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            drafts.forEachIndexed { idx, d ->
+            form.drafts.forEachIndexed { idx, d ->
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(d.summary(), Modifier.weight(1f))
-                    TextButton(onClick = { drafts = drafts.filterIndexed { i, _ -> i != idx } }) { Text("移除") }
+                    TextButton(onClick = {
+                        form = form.copy(drafts = form.drafts.filterIndexed { i, _ -> i != idx })
+                    }) { Text("移除") }
                 }
             }
-            OutlinedButton(onClick = { ruleDialog = RuleDraft() }) { Text("＋ 添加规则") }
+            OutlinedButton(onClick = { form = form.copy(ruleDialogOpen = true) }) { Text("＋ 添加规则") }
 
-            if (ruleError) {
+            if (form.ruleError) {
                 Text(
                     "有规则字段缺失：检查天数/日期是否已填",
                     color = MaterialTheme.colorScheme.error,
@@ -251,13 +245,16 @@ fun EntryScreen(
 
             Button(
                 onClick = {
-                    nameError = name.isBlank()
-                    val entities = drafts.mapNotNull { it.toEntity() }
-                    ruleError = drafts.isNotEmpty() && entities.size != drafts.size
+                    val current = form
+                    val nameError = current.name.isBlank()
+                    val entities = current.drafts.mapNotNull { it.toEntity() }
+                    val ruleError = current.drafts.isNotEmpty() && entities.size != current.drafts.size
+                    form = current.copy(nameError = nameError, ruleError = ruleError)
                     if (nameError || ruleError) return@Button
                     vm.create(
-                        name, cardKind.name, number, carrier, regionIso,
-                        tolerance.name, ussd, note, drafts, prefill,
+                        current.name, current.cardKind.name, current.number, current.carrier,
+                        current.regionIso, current.tolerance.name, current.ussd, current.note,
+                        current.drafts, current.prefill ?: prefill,
                     ) { ok ->
                         if (ok) onDone()
                     }
@@ -267,15 +264,14 @@ fun EntryScreen(
         }
     }
 
-    ruleDialog?.let { draft ->
+    if (form.ruleDialogOpen) {
         RuleDraftDialog(
-            draft = draft,
+            draft = RuleDraft(),
             onConfirm = { d ->
-                drafts = drafts + d
-                ruleDialog = null
+                form = form.copy(drafts = form.drafts + d, ruleDialogOpen = false)
             },
-            onDismiss = { ruleDialog = null },
-            todayEpochDay = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(regionIso)),
+            onDismiss = { form = form.copy(ruleDialogOpen = false) },
+            todayEpochDay = TimeMath.todayEpochDay(Clock.System.now(), RegionTable.zoneOfIso(form.regionIso)),
         )
     }
 }
@@ -344,7 +340,7 @@ fun RuleDraftDialog(
     onDelete: (() -> Unit)? = null,
 ) {
     val todayStr = Labels.formatEpochDay(todayEpochDay)
-    var d by remember {
+    var d by rememberSaveable(draft, stateSaver = RuleDraftSaver) {
         mutableStateOf(
             if (draft.type == RuleType.ONE_TIME && draft.oneTimeByDays && draft.startDate.isBlank()) {
                 draft.copy(startDate = todayStr)
